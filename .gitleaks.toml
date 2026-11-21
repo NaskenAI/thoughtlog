@@ -1,0 +1,14 @@
+# Secret scanning configuration for the `secret-scan` job in
+# .github/workflows/ci.yml.
+
+# Use the rules built in to gitleaks.
+[extend]
+useDefault = true
+
+# The Azurite development key is public by design and is the only key that
+# may appear in this repository.
+[[allowlists]]
+description = "Public Azurite development key"
+regexes = [
+  '''Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==''',
+]
