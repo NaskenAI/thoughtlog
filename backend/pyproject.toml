@@ -1,0 +1,52 @@
+[project]
+name = "thoughtlog-backend"
+version = "0.1.0"
+description = "ThoughtLog backend: the API and its modules"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "alembic",
+    "fastapi",
+    "psycopg[binary]>=3",
+    "pydantic>=2",
+    "sqlalchemy>=2",
+    "uvicorn",
+]
+
+[dependency-groups]
+dev = [
+    "mypy",
+    "poethepoet",
+    "pytest",
+    "pytest-cov",
+    "ruff",
+]
+
+[tool.uv]
+package = false
+
+# One task runner, so the README and CI call the same commands.
+# Every tool is run as `python -m <tool>`, so tasks use the project's
+# virtual environment and do not depend on launcher programs.
+[tool.poe]
+envfile = ".env"
+
+[tool.poe.tasks]
+lint = "python -m ruff check ."
+typecheck = "python -m mypy app tests"
+test = "python -m pytest"
+migrate = "python -m alembic upgrade head"
+seed = "python -m app.db.seed"
+run = "python -m uvicorn app.main:app --reload"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--cov=app"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+
+[tool.ruff]
+target-version = "py312"
+extend-exclude = ["app/db/migrations/versions"]
