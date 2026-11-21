@@ -4,43 +4,38 @@ ThoughtLog is a journaling app for patients, with a web app for their therapists
 
 ## Ground rules
 
-- **Synthetic data only.** Never put real patient or therapist data (journal entries, names, contact details, session notes) into the app, a test, a prompt, an AI tool, an issue or a chat message. That includes your own writing, a friend's, and text copied from forums or social media. Use the data in `corpus/`, or write text that is obviously fictional.
+- **Synthetic data only.** Never put a real journal entry into the app, a test, a prompt, an issue or a chat message. That includes your own writing, a friend's, and text copied from forums or social media. Test text comes from the synthetic corpus or is written to be obviously fictional.
+- **No spending and no trials.** Your GitHub account in the NaskenAI organisation and Cursor are the only accounts this work needs. Do not create Azure, Firebase, OpenAI or other cloud accounts, start a cloud free trial, add a payment method anywhere, or use student credits or personal API keys. Everything runs on your laptop or in GitHub Actions. If a task seems to need a paid or cloud service, stop and raise it.
 - **No risk content.** Do not write entries about self-harm or suicide, even as test data. That set will be written later with clinical review.
-- **No spending and no trials.** Your GitHub account in the NaskenAI organisation and your editor are the only accounts this work needs. Do not create cloud accounts, start free trials, add payment methods, or use student credits or personal API keys. Everything runs on your laptop or in GitHub Actions. If a task seems to need a paid or cloud service, stop and raise it.
-- **No secrets in the repository.** Local settings live in `.env` files, which are git-ignored, and CI scans every pull request for secrets. If you commit a secret by mistake, tell the team straight away so it can be revoked; deleting the commit is not enough.
-- **No entry text in logs.** Logs, error messages and analytics never contain entry text, even synthetic text.
-- **Nobody pushes to main.** One branch per task, small pull requests, and at least one peer approval. See [Rules for main](#rules-for-main).
-- **You own what you submit.** AI tools are fine to use, but you must be able to explain every line in review. Generated code needs tests like any other code, and the pull request says which parts were mostly generated.
-- **The spec decides.** If the technical specification or the design document is unclear, contradictory or looks wrong, ask instead of choosing silently, and record the answer in the pull request.
+- **Git workflow.** One branch per task, small pull requests, at least one peer approval. Sandesh also approves anything touching sign-in, access control, consent, audit or deletion. Nobody pushes to main.
+- **AI coding tools.** Use Cursor freely, but you own every line you submit and must be able to explain it in review. Generated code needs tests like any other code. Say in the pull request which parts were mostly generated.
+- **Secrets.** No keys, passwords or tokens in the repository. Local settings live in git-ignored `.env` files; CI scans every pull request for secrets.
+- **Content-free logs.** Logs, error messages and analytics never contain entry text, even synthetic text.
+- **The spec decides.** If the spec or design doc is unclear, contradictory or looks wrong, ask instead of choosing silently, and record the answer in the pull request.
 
 ## Prerequisites
 
 **Windows**
 
 - Git
-- Python 3.12
 - Node.js (current LTS)
-- Cursor or VS Code
-- PostgreSQL 16, installed natively, if you work on `backend/`
+- Cursor
+- Python 3.12 and PostgreSQL 16, installed natively, for backend work
 
-Docker is only needed to run the local stack in `stack/`. Without it, everything that needs containers runs in GitHub Actions.
-
-Some parts need more tools, such as the Android app. The README in each folder lists them.
+Docker is only needed for the local stack in `stack/`. Everything else that needs containers runs in GitHub Actions.
 
 **macOS and Linux:** to be added by the team.
 
-## Get started
+## Clone
 
 ```bash
 git clone https://github.com/NaskenAI/thoughtlog.git
 cd thoughtlog
 ```
 
-Then open the README in the folder you are working on for its install, run and test steps.
-
 ## Where each part lives
 
-Each folder has its own README, which the owner replaces when that part is built.
+Each folder has its own README, which starts as a placeholder its owner replaces.
 
 | Folder | What it holds |
 | --- | --- |
@@ -55,24 +50,20 @@ Each folder has its own README, which the owner replaces when that part is built
 | `docs/` | Design notes and decisions |
 | `.github/` | CI workflows and templates |
 
-## Local stack
-
-To be added by the owner of `stack/`.
-
 ## How to open a pull request
 
-1. Create a branch named `area/short-description`, for example `web/login-page`, `ci/secret-scanning` or `backend/token-verifier`.
-2. Make one logical change per branch.
-3. Open a pull request and complete the template. Add images for any change to a web page.
-4. Get one peer approval. Changes touching sign-in, access control (including row-level security and database privileges), consent, audit, deletion, CI permissions or the rules for main need Sandesh's approval as well.
+1. Create a branch named `ci/<short-description>`, `web/<short-description>` or `backend/<short-description>`.
+2. Make one logical change per pull request.
+3. Open the pull request and complete the template. Add images for any web page change.
+4. Get one peer approval. Changes touching CI permissions, the rules for main, sign-in, the token verifier, row-level security, privileges or audit need Sandesh's approval as well as a peer's.
 5. Merge only when CI is green.
 
 ## Rules for main
 
-- Every change reaches `main` through a pull request.
-- The pull request has at least one approval.
-- The CI summary check is green.
-- All review conversations are resolved before merge.
-- No force-pushes to `main`, and `main` is never deleted.
+- A pull request is required.
+- One approval.
+- The summary check is green.
+- Conversations are resolved before merge.
+- No force-pushes or branch deletion.
 
-How these rules are enforced depends on the organisation's GitHub plan. On the free plan a private repository cannot enforce them, so a guard workflow flags any commit that reaches `main` without a merged pull request (the workflow is not in the repository yet). On a paid plan a ruleset enforces them, with the summary check required.
+On GitHub's free plan, private repositories cannot enforce branch rules, so a guard workflow flags any commit reaching `main` without a merged pull request. On a paid plan the rules become a ruleset with the summary check required.

@@ -2,7 +2,6 @@
 #
 # On GitHub's free plan this file does not trigger review requests in a
 # private repository. It is the record of ownership: request reviews by hand.
-# The last matching line wins.
 
 /backend/    @Myself16
 # Sumukha also owns /backend/: add his handle to the line above.
@@ -17,9 +16,6 @@
 /design/     @Myself16
 /infra/      @Myself16
 /.github/    @Myself16
-/docs/       @Myself16
 
-# Security-sensitive code also needs Sandesh (@sandeshgv): authentication,
-# row-level security, audit and deletion. Add a line for each path when the
-# code exists, keeping the folder owner on it, for example:
-# /backend/app/core/auth/   @Myself16 @sandeshgv
+# Sandesh (@sandeshgv) is added on authentication, row-level security, audit
+# and deletion code, once that code exists.
