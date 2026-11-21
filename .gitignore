@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Android and Gradle
+.gradle/
+build/
+local.properties
+*.iml
+
+# Node
+node_modules/
+dist/
+coverage/
+npm-debug.log*
+
+# Editors and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local secrets and settings (never commit)
+.env
+.env.*
+!.env.example
+
+# Claude Code: personal local settings (never commit)
+# CLAUDE.md and .claude/settings.json are shared project files and should be committed
+.claude/settings.local.json
