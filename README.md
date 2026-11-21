@@ -67,3 +67,15 @@ Each folder has its own README, which starts as a placeholder its owner replaces
 - No force-pushes or branch deletion.
 
 On GitHub's free plan, private repositories cannot enforce branch rules, so a guard workflow flags any commit reaching `main` without a merged pull request. On a paid plan the rules become a ruleset with the summary check required.
+
+## CI run times
+
+Typical run time of each job, measured on 21 November 2026 while the component jobs are still placeholders.
+
+| Job | Typical run time |
+| --- | --- |
+| `changes` | 5 to 7 seconds |
+| `secret-scan` | 6 to 9 seconds |
+| `web` | 2 seconds (placeholder) |
+| `backend`, `pipeline`, `android`, `stack` | Not measured yet |
+| `summary` | 3 seconds |
