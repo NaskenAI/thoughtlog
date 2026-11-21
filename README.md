@@ -75,4 +75,4 @@ To be added by the owner of `stack/`.
 - All review conversations are resolved before merge.
 - No force-pushes to `main`, and `main` is never deleted.
 
-How these rules are enforced depends on the organisation's GitHub plan. Until that is settled, it is tracked as question 12 in [docs/questions-ci-web.md](docs/questions-ci-web.md).
+How these rules are enforced depends on the organisation's GitHub plan. On the free plan a private repository cannot enforce them, so a guard workflow flags any commit that reaches `main` without a merged pull request (the workflow is not in the repository yet). On a paid plan a ruleset enforces them, with the summary check required.
