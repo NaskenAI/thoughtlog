@@ -1,0 +1,41 @@
+# Flags any commit that reaches main without a merged pull request.
+#
+# On GitHub's free plan a private repository cannot enforce branch rules, so
+# nothing can reject a direct push to main. This workflow turns red instead.
+# Any red run here is raised with Sandesh the same day.
+
+name: guard-main
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      # Asks GitHub which pull requests the pushed commit belongs to, and
+      # passes only if one of them was merged into main. It tries three
+      # times, because GitHub can take a moment to link a new merge commit
+      # to its pull request.
+      - name: Check the pushed commit came from a merged pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          for attempt in 1 2 3; do
+            merged=$(gh api "repos/${REPO}/commits/${SHA}/pulls" \
+              --jq '[.[] | select(.merged_at != null and .base.ref == "main")] | length')
+            if [ "${merged}" -gt 0 ]; then
+              echo "Commit ${SHA} came from a merged pull request."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Commit ${SHA} reached main without a merged pull request."
+          exit 1
