@@ -10,10 +10,10 @@ the quality checks. Everything here is synthetic; no real patient data, no secre
 - Journal: type an entry (10,000 character cap), save, delete. Entries live in memory only.
 - Security already on: `FLAG_SECURE` on the window, `allowBackup=false`, backup and
   data-extraction rules that exclude everything.
-- Quality gates: `lint.xml` makes four accessibility checks and two hard-coded-text checks
-  fail the build (they look at XML layouts and View code; Compose screens are checked by
-  hand, see below), ktlint runs from Gradle, ViewModel unit tests run on the JVM, one
-  smoke test runs on the emulator.
+- Quality gates: `lint.xml` makes four accessibility checks and two hard-coded-text checks fail the
+  build (they look at XML layouts and View code; Compose screens are checked by hand, see below),
+  ktlint runs from Gradle, ViewModel unit tests run on the JVM, two instrumented tests run on the
+  emulator (a smoke test and the journal flow).
 
 ## What you need
 
@@ -61,7 +61,7 @@ artifacts require 37. `targetSdk` stays 36 as asked. Logged as question #12 in
 
 Green means all four pass: `assembleDebug`, `testDebugUnitTest`, `lintDebug`, `ktlintCheck`.
 
-Instrumented smoke test (needs one running emulator):
+Instrumented tests (need one running emulator):
 
 ```powershell
 adb uninstall ai.nasken.thoughtlog.debug    # needed on API 26, harmless elsewhere
