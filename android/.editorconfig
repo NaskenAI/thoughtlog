@@ -1,0 +1,29 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{kt,kts}]
+# Android Kotlin style guide (4 spaces, 100 columns). ktlint reads this file.
+ktlint_code_style = android_studio
+indent_size = 4
+max_line_length = 100
+# Composables and test names may break the camelCase rule.
+ktlint_function_naming_ignore_when_annotated_with = Composable, Test
+# Multi-line parameter lists end with a trailing comma (Kotlin coding conventions).
+ij_kotlin_allow_trailing_comma = true
+# Multi-line argument lists end with a trailing comma too (same rule, at the call).
+ij_kotlin_allow_trailing_comma_on_call_site = true
+# Android Studio's default import order, so "Optimize imports" and ktlint agree.
+ij_kotlin_imports_layout = *,java.**,javax.**,kotlin.**,^
+# A multi-line Composable signature is fine even when it would fit on one line.
+ktlint_standard_function-signature = disabled
+
+[*.{xml,toml,md,yml,yaml,json}]
+indent_size = 4
+
+[*.bat]
+end_of_line = crlf
