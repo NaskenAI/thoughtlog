@@ -63,8 +63,32 @@ jobs:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16.16
+        env:
+          POSTGRES_PASSWORD: throwaway-ci-value
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      # The database starts empty. Until the stack's role script exists and
+      # is run here with psql, tests connect as the default user.
+      DATABASE_URL: postgresql+psycopg://postgres:throwaway-ci-value@localhost:5432/postgres
+    defaults:
+      run:
+        working-directory: backend
     steps:
-      - run: echo "backend placeholder"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install uv
+        run: pipx install uv==0.11.7
+      - name: Install from the lock file
+        run: uv sync --locked
+      - name: Lint
+        run: uv run python -m poethepoet lint
+      - name: Type check
+        run: uv run python -m poethepoet typecheck
+      - name: Test
+        run: uv run python -m poethepoet test
 
   pipeline:
     needs: changes
