@@ -4,37 +4,38 @@ ThoughtLog is a journaling app for patients, with a web app for their therapists
 
 ## Ground rules
 
-- **Synthetic data only.** Never put real patient or therapist data (journal entries, names, contact details, session notes) into the app, a test, a prompt, an AI tool, an issue or a chat message. Use the data in `corpus/`.
-- **No spending and no trials.** Do not create cloud accounts, start free trials, add payment methods, or use personal API keys. Everything runs on your laptop or in GitHub Actions.
-- **No secrets in the repository.** Local settings live in `.env` files, which are git-ignored. If you commit a secret by mistake, tell the team straight away so it can be revoked; deleting the commit is not enough.
-- **Nobody pushes to main.** One branch per task, small pull requests, and at least one peer approval.
-- **You own what you submit.** AI tools are fine to use, but you must be able to explain every line in review.
+- **Synthetic data only.** Never put a real journal entry into the app, a test, a prompt, an issue or a chat message. That includes your own writing, a friend's, and text copied from forums or social media. Test text comes from the synthetic corpus or is written to be obviously fictional.
+- **No spending and no trials.** Your GitHub account in the NaskenAI organisation and Cursor are the only accounts this work needs. Do not create Azure, Firebase, OpenAI or other cloud accounts, start a cloud free trial, add a payment method anywhere, or use student credits or personal API keys. Everything runs on your laptop or in GitHub Actions. If a task seems to need a paid or cloud service, stop and raise it.
+- **No risk content.** Do not write entries about self-harm or suicide, even as test data. That set will be written later with clinical review.
+- **Git workflow.** One branch per task, small pull requests, at least one peer approval. Sandesh also approves anything touching sign-in, access control, consent, audit or deletion. Nobody pushes to main.
+- **AI coding tools.** Use Cursor freely, but you own every line you submit and must be able to explain it in review. Generated code needs tests like any other code. Say in the pull request which parts were mostly generated.
+- **Secrets.** No keys, passwords or tokens in the repository. Local settings live in git-ignored `.env` files; CI scans every pull request for secrets.
+- **Content-free logs.** Logs, error messages and analytics never contain entry text, even synthetic text.
+- **The spec decides.** If the spec or design doc is unclear, contradictory or looks wrong, ask instead of choosing silently, and record the answer in the pull request.
 
 ## Prerequisites
 
 **Windows**
 
 - Git
-- Python 3.12
 - Node.js (current LTS)
-- Cursor or VS Code
+- Cursor
+- Python 3.12 and PostgreSQL 16, installed natively, for backend work
 
-Some parts need more tools, such as the Android app and the local stack. The README in each folder lists them.
+Docker is only needed for the local stack in `stack/`. Everything else that needs containers runs in GitHub Actions.
 
 **macOS and Linux:** to be added by the team.
 
-## Get started
+## Clone
 
 ```bash
 git clone https://github.com/NaskenAI/thoughtlog.git
 cd thoughtlog
 ```
 
-Then open the README in the folder you are working on for its install, run and test steps.
-
 ## Where each part lives
 
-Each folder has its own README, which the owner replaces when that part is built.
+Each folder has its own README, which starts as a placeholder its owner replaces.
 
 | Folder | What it holds |
 | --- | --- |
@@ -51,8 +52,18 @@ Each folder has its own README, which the owner replaces when that part is built
 
 ## How to open a pull request
 
-1. Create a branch named `area/short-description`, for example `web/login-page` or `ci/secret-scanning`.
-2. Make one logical change per branch.
-3. Open a pull request and complete the template.
-4. Get one peer approval. Changes touching sign-in, access control, consent, audit or deletion need Sandesh's approval as well.
+1. Create a branch named `ci/<short-description>`, `web/<short-description>` or `backend/<short-description>`.
+2. Make one logical change per pull request.
+3. Open the pull request and complete the template. Add images for any web page change.
+4. Get one peer approval. Changes touching CI permissions, the rules for main, sign-in, the token verifier, row-level security, privileges or audit need Sandesh's approval as well as a peer's.
 5. Merge only when CI is green.
+
+## Rules for main
+
+- A pull request is required.
+- One approval.
+- The summary check is green.
+- Conversations are resolved before merge.
+- No force-pushes or branch deletion.
+
+On GitHub's free plan, private repositories cannot enforce branch rules, so a guard workflow flags any commit reaching `main` without a merged pull request. On a paid plan the rules become a ruleset with the summary check required.

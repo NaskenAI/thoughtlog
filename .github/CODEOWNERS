@@ -1,0 +1,20 @@
+# Who owns each folder.
+#
+# On GitHub's free plan this file does not trigger review requests in a
+# private repository. It is the record of ownership: request reviews by hand.
+
+/backend/    @Myself16 @sumukhasg120-cell
+
+/pipeline/   @sriranjiniv
+/corpus/     @sriranjiniv
+/stack/      @sriranjiniv
+
+/android/    @Chandanua
+
+/web/        @Myself16
+/design/     @Myself16
+/infra/      @Myself16
+/.github/    @Myself16
+
+# Sandesh (@sandeshgv) is added on authentication, row-level security, audit
+# and deletion code, once that code exists.
