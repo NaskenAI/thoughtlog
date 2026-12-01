@@ -57,3 +57,5 @@ Local settings live in `backend/.env`, which is git-ignored. Copy `.env.example`
 | `app/services/` | Business logic |
 | `tests/unit/` | Tests that need no database |
 | `tests/integration/` | Tests against PostgreSQL |
+
+Test line for the CI path filter. Not to be merged.
