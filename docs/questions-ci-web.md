@@ -4,7 +4,7 @@ Keep this list current. Add a question when you find one, and when it's answered
 
 | # | Question | Asked of | Status |
 | --- | --- | --- | --- |
-| 1 | What produces the draft summaries when the AI pipeline runs offline in this task set, given that Azure OpenAI access is outside it: a local model, or something else? | Sriranjini, Sandesh | Open |
+| 1 | What produces the draft summaries when the AI pipeline runs offline in this task set, given that Azure OpenAI access is outside it: a local model, or something else? | Sriranjini, Sandesh | Answered 30 November 2026 by Sriranjini: a fake provider inside pipeline/ that builds output from the corpus ground truth (task D3). No model, no key and no network; tests block network access with pytest-socket. |
 | 2 | Who should be told straight away if a secret is committed by mistake? | Sandesh | Open |
 | 3 | Is Android Studio a required prerequisite for working in android/? | Chandan | Open |
 | 4 | Which prerequisites apply on macOS and Linux? | Team | Open |
