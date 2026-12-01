@@ -1,0 +1,102 @@
+# One workflow, so the rules for main can require a single check.
+# A new job must be added to `needs` in `summary`, or its failures will not
+# block merging.
+
+name: ci
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read # needed by dorny/paths-filter to list changed files
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      pipeline: ${{ steps.filter.outputs.pipeline }}
+      android: ${{ steps.filter.outputs.android }}
+      web: ${{ steps.filter.outputs.web }}
+      stack: ${{ steps.filter.outputs.stack }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: filter
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          # The backend filter also needs the segmenter package path, once
+          # that package exists.
+          filters: |
+            backend: ['backend/**']
+            pipeline: ['pipeline/**', 'corpus/**']
+            android: ['android/**', 'design/**']
+            web: ['web/**', 'design/**']
+            stack: ['stack/**']
+
+  # Runs on every pull request, whatever it touches. The gitleaks
+  # command-line tool is run directly, because the gitleaks GitHub Action
+  # needs a licence key for organisation accounts.
+  secret-scan:
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # gitleaks reads the commit history
+      - name: Install gitleaks
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C "${RUNNER_TEMP}" gitleaks
+      # Only this pull request's commits are scanned. Without the range,
+      # gitleaks reads every branch, and a secret on any branch would fail
+      # every pull request.
+      - name: Scan for secrets
+        run: |
+          "${RUNNER_TEMP}/gitleaks" git --redact --log-opts="${BASE_SHA}..${HEAD_SHA}" .
+
+  backend:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "backend placeholder"
+
+  pipeline:
+    needs: changes
+    if: needs.changes.outputs.pipeline == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "pipeline placeholder"
+
+  android:
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "android placeholder"
+
+  web:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "web placeholder"
+
+  stack:
+    needs: changes
+    if: needs.changes.outputs.stack == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "stack placeholder"
+
+  summary:
+    if: always()
+    needs: [changes, secret-scan, backend, pipeline, android, web, stack]
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" = "false"
