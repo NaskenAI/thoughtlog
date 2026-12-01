@@ -66,7 +66,7 @@ Each folder has its own README, which starts as a placeholder its owner replaces
 - Conversations are resolved before merge.
 - No force-pushes or branch deletion.
 
-On GitHub's free plan, private repositories cannot enforce branch rules, so a guard workflow flags any commit reaching `main` without a merged pull request. On a paid plan the rules become a ruleset with the summary check required.
+The repository is public, so GitHub can enforce these rules with a ruleset that requires the summary check. Until Sandesh sets one up, a guard workflow flags any commit reaching `main` without a merged pull request.
 
 ## CI run times
 
