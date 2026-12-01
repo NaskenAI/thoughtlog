@@ -1,0 +1,47 @@
+[project]
+name = "thoughtlog-pipeline"
+version = "0.1.0"
+description = "ThoughtLog AI pipeline and evaluation (offline, fake provider)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "pydantic>=2",
+    "thoughtlog-segmenter",
+]
+
+[dependency-groups]
+dev = [
+    "hypothesis",
+    "mypy",
+    "poethepoet",
+    "pytest",
+    "pytest-socket",
+    "ruff",
+]
+
+[tool.uv]
+package = false
+
+# The segmenter lives in this folder as its own package.
+[tool.uv.sources]
+thoughtlog-segmenter = { path = "segmenter", editable = true }
+
+# One task runner, same style as backend/. CI calls these same commands.
+[tool.poe.tasks]
+lint = "python -m ruff check ."
+typecheck = "python -m mypy thoughtlog_pipeline segmenter/src tests"
+test = "python -m pytest"
+validate-corpus = "python -c \"print('validate-corpus: not built yet (task B1)')\""
+eval = "python -c \"print('eval: not built yet (task D5)')\""
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+# Block all network access in every test (pytest-socket).
+addopts = "--disable-socket"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+
+[tool.ruff]
+target-version = "py312"
