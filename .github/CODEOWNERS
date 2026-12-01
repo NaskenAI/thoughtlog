@@ -3,8 +3,7 @@
 # On GitHub's free plan this file does not trigger review requests in a
 # private repository. It is the record of ownership: request reviews by hand.
 
-/backend/    @Myself16
-# Sumukha also owns /backend/: add his handle to the line above.
+/backend/    @Myself16 @sumukhasg120-cell
 
 /pipeline/   @sriranjiniv
 /corpus/     @sriranjiniv
