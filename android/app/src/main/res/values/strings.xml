@@ -8,7 +8,7 @@
 
     <!-- Onboarding -->
     <string name="onboarding_title">Welcome to ThoughtLog</string>
-    <string name="onboarding_body">A private place to write down your thoughts. Your entries stay on this phone.</string>
+    <string name="onboarding_body">A private journal you can share with your therapist, only when you choose.</string>
     <string name="onboarding_continue">Continue</string>
 
     <!-- App lock (real PIN and biometric lock come in milestone C) -->
@@ -22,5 +22,7 @@
     <string name="journal_chars_left">%1$d characters left</string>
     <string name="journal_save">Save entry</string>
     <string name="journal_delete">Delete entry</string>
+    <!-- TalkBack label for the Delete button; %1$s is the entry's date and time. -->
+    <string name="journal_delete_entry_from">Delete entry from %1$s</string>
     <string name="journal_empty">No entries yet. Your first entry will show up here.</string>
 </resources>

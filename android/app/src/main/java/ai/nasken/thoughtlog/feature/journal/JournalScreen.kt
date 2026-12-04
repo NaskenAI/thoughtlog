@@ -4,6 +4,7 @@ import ai.nasken.thoughtlog.R
 import ai.nasken.thoughtlog.data.model.JournalEntry
 import ai.nasken.thoughtlog.ui.components.PrimaryButton
 import ai.nasken.thoughtlog.ui.theme.ThoughtLogTheme
+import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,7 +24,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -105,7 +109,18 @@ private fun EntryCard(
     Card(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(text = entry.text, style = MaterialTheme.typography.bodyLarge)
-            TextButton(onClick = onDelete) {
+            // TalkBack must name the entry, not only the action (design doc, Accessibility).
+            // DateUtils follows the phone's language and 12/24-hour setting.
+            val createdAt = DateUtils.formatDateTime(
+                LocalContext.current,
+                entry.createdAtEpochMillis,
+                DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME,
+            )
+            val deleteLabel = stringResource(R.string.journal_delete_entry_from, createdAt)
+            TextButton(
+                onClick = onDelete,
+                modifier = Modifier.semantics { contentDescription = deleteLabel },
+            ) {
                 Text(stringResource(R.string.journal_delete))
             }
         }

@@ -3,6 +3,7 @@ package ai.nasken.thoughtlog
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -31,7 +32,10 @@ class JournalFlowTest {
         composeRule.onNodeWithText(text(R.string.journal_save)).performClick()
         composeRule.onNodeWithText(entryText).assertIsDisplayed()
 
-        composeRule.onNodeWithText(text(R.string.journal_delete)).performClick()
+        // Delete through the TalkBack label, so the test proves the label names the entry.
+        val deleteLabelStart = text(R.string.journal_delete_entry_from).substringBefore("%1\$s")
+        composeRule.onNodeWithContentDescription(deleteLabelStart, substring = true)
+            .performClick()
         composeRule.onNodeWithText(text(R.string.journal_empty)).assertIsDisplayed()
     }
 
