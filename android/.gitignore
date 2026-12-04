@@ -12,7 +12,10 @@
 /captures
 .externalNativeBuild
 .cxx
-local.properties
 
 # Kotlin/KSP caches
 /.kotlin
+
+# Signing keys (never commit)
+*.jks
+*.keystore
