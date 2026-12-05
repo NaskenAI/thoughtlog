@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  DoD: accessibility problems fail the build.
+  These four checks look at XML layouts and View code. Compose screens are covered by the
+  TalkBack / 200% font / contrast checks listed in README.md, and by UI tests later.
+-->
+<lint>
+    <issue id="ContentDescription" severity="error" />
+    <issue id="ClickableViewAccessibility" severity="error" />
+    <issue id="KeyboardInaccessibleWidget" severity="error" />
+    <issue id="LabelFor" severity="error" />
+
+    <!-- DoD: every user-visible string lives in resources. -->
+    <issue id="HardcodedText" severity="error" />
+    <issue id="SetTextI18n" severity="error" />
+</lint>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  All user-visible text lives here (DoD). Wording is placeholder until Sriranjini's personas
+  and the content review land; Kannada and other locales get values-xx folders later (C1).
+-->
+<resources>
+    <string name="app_name">ThoughtLog</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_title">Welcome to ThoughtLog</string>
+    <string name="onboarding_body">A private journal you can share with your therapist, only when you choose.</string>
+    <string name="onboarding_continue">Continue</string>
+
+    <!-- App lock (real PIN and biometric lock come in milestone C) -->
+    <string name="lock_title">ThoughtLog is locked</string>
+    <string name="lock_body">Unlock to open your journal.</string>
+    <string name="lock_unlock">Unlock</string>
+
+    <!-- Journal -->
+    <string name="journal_title">Journal</string>
+    <string name="journal_draft_label">What is on your mind?</string>
+    <string name="journal_chars_left">%1$d characters left</string>
+    <string name="journal_save">Save entry</string>
+    <string name="journal_delete">Delete entry</string>
+    <!-- TalkBack label for the Delete button; %1$s is the entry's date and time. -->
+    <string name="journal_delete_entry_from">Delete entry from %1$s</string>
+    <string name="journal_empty">No entries yet. Your first entry will show up here.</string>
+</resources>
