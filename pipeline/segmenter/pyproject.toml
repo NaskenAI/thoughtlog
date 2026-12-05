@@ -1,0 +1,10 @@
+[project]
+name = "thoughtlog-segmenter"
+version = "0.1.0"
+description = "Span segmenter for ThoughtLog entries. No third-party dependencies."
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[build-system]
+requires = ["uv_build>=0.8,<1"]
+build-backend = "uv_build"
