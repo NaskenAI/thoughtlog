@@ -6,8 +6,8 @@ Keep this list current. Add a question when you find one, and when it's answered
 | --- | --- | --- | --- |
 | 1 | What produces the draft summaries when the AI pipeline runs offline in this task set, given that Azure OpenAI access is outside it: a local model, or something else? | Sriranjini, Sandesh | Answered 30 November 2026 by Sriranjini: a fake provider inside pipeline/ that builds output from the corpus ground truth (task D3). No model, no key and no network; tests block network access with pytest-socket. |
 | 2 | Who should be told straight away if a secret is committed by mistake? | Sandesh | Open |
-| 3 | Is Android Studio a required prerequisite for working in android/? | Chandan | Open |
-| 4 | Which prerequisites apply on macOS and Linux? | Team | Open |
+| 3 | Is Android Studio a required prerequisite for working in android/? | Chandan | Answered 1 December 2026 by Chandan: Android Studio is the tested way, since it brings the Android SDK, the emulators and the JDK. He built the Android project with Studio's bundled JDK (JBR 25). A build with only the command-line SDK tools and a JDK should work but has not been tested; the android CI job will be the first test. |
+| 4 | Which prerequisites apply on macOS and Linux? | Team | Open. Chandan (1 December 2026): he has built the Android project on Windows only. |
 | 5 | Which team channel should people ask questions in? | Sandesh | Open |
 | 6 | Spec section 15 lists the monorepo folders as android, web, backend, infra, eval and docs. The task document adds pipeline/, corpus/, stack/ and design/ and has no eval/. Which layout stands? | Sandesh | Open |
 | 7 | Spec section 15 requires signed commits on main. The task document's rules for main (A4) do not mention them. Are signed commits required in this task set? | Sandesh | Open |
