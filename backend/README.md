@@ -57,3 +57,69 @@ Local settings live in `backend/.env`, which is git-ignored. Copy `.env.example`
 | `app/services/` | Business logic |
 | `tests/unit/` | Tests that need no database |
 | `tests/integration/` | Tests against PostgreSQL |
+
+## Module interfaces (proposal, task B3)
+
+Two modules that Sumukha's endpoints use. They are written in milestone C (tasks C5 and C6) and wired into the app in milestone D (task D6). This section is the proposal for the milestone B walkthrough. Module names are proposed; they live in `app/core/` as the layout above says.
+
+### Token verifier (`app/core/token_verifier.py`)
+
+Bearer token in; verified claims or a typed error out. It never touches the database. Checking that the user exists is task D7.
+
+```python
+@dataclass(frozen=True)
+class VerifiedClaims:
+    user_id: str
+    role: Literal["patient", "therapist", "operator"]
+    clinic_id: str | None
+
+class TokenRejected(Exception):
+    reason: str  # one of the reason codes below
+
+class TokenVerifier(Protocol):
+    def verify(self, bearer_token: str) -> VerifiedClaims:
+        """Return verified claims, or raise TokenRejected."""
+```
+
+Rules:
+
+- It checks the signature against the provider's published keys, the issuer, the audience, expiry and not-before.
+- It is configured only by `AUTH_ISSUER`, `AUTH_AUDIENCE` and `AUTH_JWKS_URL`, so Microsoft Entra External ID replaces the mock identity provider with no code change.
+- The issuer is compared as an exact string. Keys come from the key URL, which can use a different host name inside containers.
+- Only the signing algorithm the provider uses is accepted (RS256 is typical; to confirm in Sriranjini's local stack design), and never `none`.
+- Clock skew allowance for expiry and not-before: 60 seconds (proposed).
+- The provider's keys are cached and refreshed once when a token carries an unknown key ID.
+- Reason codes: `missing_token`, `malformed`, `bad_signature`, `wrong_issuer`, `wrong_audience`, `expired`, `not_yet_valid`, `unknown_key_id`, `disallowed_algorithm`, and `missing_claim` (proposed, below).
+- The app turns every `TokenRejected` into a 401 with one generic error code, `auth.token_rejected` (proposed). The reason code goes to the log, not to the caller.
+- The mapping from raw token claims to `VerifiedClaims` sits in one function, so changing a claim name touches one place.
+
+Open points for the walkthrough:
+
+1. **Operators have no clinic.** Proposal: `clinic_id` is `None` for operators only, and a patient or therapist token without a clinic is rejected with `missing_claim`.
+2. **Five roles in the spec, three in `role`.** The clinic administrator role is held by an operator in v1, and the pipeline worker is a service identity, not a person with a token. Proposal: leave both out of `role` for now.
+3. **Claim names and the exact issuer string** come from the local stack design (Sriranjini's question 7). The verifier follows whatever is agreed.
+
+### HTTP plumbing
+
+Three small modules, with no database. Task C5.
+
+**Request ID (`app/core/request_id.py`).**
+
+- An incoming `X-Request-Id` is accepted only if it matches `^[A-Za-z0-9-]{1,64}$`. Otherwise a new one is created. This prevents log injection.
+- The ID is returned in `X-Request-Id` on every response, errors included.
+- It is held in a context variable, so logging and audit read it with `get_request_id()`.
+
+**Errors (`app/core/errors.py`).**
+
+- Errors are RFC 9457 problem details with the media type `application/problem+json` and the fields `type`, `title`, `status`, `code` and `request_id`. They never contain patient content.
+- One registry maps each machine code to its status and title. Spec section 13 gives the first codes: `entry.not_found`, `packet.range_too_large`, `share.hash_mismatch`. Added so far: `auth.token_rejected` and `idempotency.key_reused` (both proposed).
+- Handlers raise `ApiError("entry.not_found")`. An unknown exception becomes a 500 with the code `server.error` and no detail.
+- Request validation errors keep the field path and drop the submitted value, because FastAPI's default response echoes the input, which can be entry text.
+
+**Logging (`app/core/logging.py`).**
+
+- One JSON line per request, with fields from an allow-list: request ID, method, route template, status, duration and user ID. A helper `log_event(event, **fields)` rejects any field not on the list, so text cannot slip in by accident.
+- Request and response bodies, query parameters and SQL parameters are never logged. For an exception only its class name and the request ID are logged, not its message.
+- Test (task C5): a request carrying a known piece of entry text must not leave that text in any captured log line.
+
+The app factory (task D6) installs the token verifier and these three modules in one place, so any of them can be replaced without touching handlers.
