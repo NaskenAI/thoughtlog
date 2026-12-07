@@ -14,6 +14,7 @@ the quality checks. Everything here is synthetic; no real patient data, no secre
   build (they look at XML layouts and View code; Compose screens are checked by hand, see below),
   ktlint runs from Gradle, ViewModel unit tests run on the JVM, two instrumented tests run on the
   emulator (a smoke test and the journal flow).
+- How the parts fit together and the accessibility plan: the two sections after "Package map".
 
 ## What you need
 
@@ -100,6 +101,281 @@ ai.nasken.thoughtlog
 
 `data/model` is one folder more than the task doc's layout; it keeps the entity out of the
 repository package so storage and API code can both use it.
+
+## How the app is put together (milestone B walkthrough)
+
+This is the proposal for the milestone B walkthrough with Sandesh and the team.
+**Today** is what the skeleton does now. **Proposed** is a rule for a later task, named in
+brackets, for example "(C2)". Every proposal is open: the milestone B walkthrough decides.
+
+### 1. Layers and data flow
+
+```
+action:  Screen -> ViewModel -> Repository -> Room (data/local) or API client (data/remote)
+state:   Screen <- StateFlow<UiState> <- ViewModel <- Flow <- Repository
+```
+
+- A ViewModel holds one screen's state and logic. It survives rotation.
+- A Flow is a stream of values over time. A `StateFlow` is a Flow that always has a current
+  value, so a screen can draw at any moment.
+- A repository is the class that fetches and stores data for the rest of the app.
+
+The rules:
+
+- A screen is a stateless composable (a Compose UI function): it gets state and callbacks and
+  keeps nothing itself. `XxxRoute` connects it to its ViewModel.
+- A ViewModel talks only to repository interfaces: no Room, no Retrofit, no `Context`.
+- A repository is the only door to data. It returns app models from `data/model`.
+- Room entities and API classes stay inside `data/`. Mappers (small functions at the edge) turn
+  them into `data/model` classes.
+- Hilt (the dependency injection library: it hands each class the objects it needs) binds each
+  interface to its implementation in `di/`.
+- Today: the journal feature follows these rules (`JournalRoute` / `JournalScreen`,
+  `JournalViewModel`, `EntryRepository`, `AppModule`). There are no Room entities, API classes
+  or mappers yet.
+- Proposed: the same rules for every feature (C2, C3, D2 to D5).
+
+Worked example, today's code: the patient taps Save.
+
+1. `JournalScreen`: the Save button calls its `onSave` callback.
+2. `JournalRoute` has connected `onSave` to `JournalViewModel.saveDraft()`.
+3. `saveDraft()` ignores blank text, then calls `repository.addEntry(text)` in a coroutine.
+4. `InMemoryEntryRepository` trims the text and calls `InMemoryEntryStore.insert()`.
+5. The store puts the entry on top of its list, and its `entries` Flow emits the new list.
+6. The ViewModel clears the draft and builds a new `JournalUiState` from draft and entries.
+7. `JournalScreen` gets the new state and redraws: the entry is in the list, the box is empty.
+
+| | Today | Later |
+| --- | --- | --- |
+| Storage | in memory, gone when the app closes | Room in the app's private storage (D2) |
+| Network | none | generated client (C4), real calls (D5) |
+
+### 2. UI state and one-off events
+
+- Today: the journal screen has one immutable `data class`, `JournalUiState`. The ViewModel
+  exposes it as a `StateFlow`; the Route reads it with `collectAsStateWithLifecycle()`. User
+  actions go up as plain function calls (`onDraftChanged`, `saveDraft`, `deleteEntry`).
+- Today: there are no one-off events yet (no snackbar, no navigation after an action).
+- Proposed (D3): a one-off event is state too. Example: after Save the design doc shows a
+  snackbar "Saved". The ViewModel puts a message into the UI state; the screen shows it and
+  calls `onMessageShown()`; the ViewModel clears it. Why: nothing is lost on rotation or while
+  the screen is in the background, and there is one source of truth. Android's guide says the
+  same: ViewModel events should always result in a UI state update.
+- Proposed (C3): navigation after an action works the same way. The Route sees a state field,
+  navigates, and tells the ViewModel it is done.
+- Proposed (C2, C3, D3): state that must survive process death (Android stops the app in the
+  background to free memory) goes through `SavedStateHandle`, a small store Android keeps for
+  the ViewModel: draft text, onboarding fields, the selected tab. Today the draft is a plain
+  `MutableStateFlow` and does not survive it.
+- Proposed (D3): the text being typed lives in a `TextFieldState` held by the ViewModel, next
+  to the UI state, so the box updates at once. Today the journal box goes through `combine` +
+  `stateIn`, which can fall behind fast typing.
+
+```kotlin
+// sketch: the message is an enum, because the words live in strings.xml
+data class JournalUiState(
+    val entries: List<JournalEntry> = emptyList(),
+    val message: JournalMessage? = null, // null: nothing to show
+)
+
+enum class JournalMessage { Saved, SavedOffline }
+
+// In the ViewModel. The screen calls it after it has shown the snackbar.
+fun onMessageShown() {
+    _uiState.update { it.copy(message = null) }
+}
+```
+
+### 3. Navigation
+
+- Today: one `NavHost` (Navigation Compose 2.10.2) in `ThoughtLogNavHost`, three string routes
+  in `Routes` (onboarding, lock, journal). Each step replaces the one before, so Back leaves
+  the app.
+- Proposed (C2): Navigation Compose with type-safe routes, as the task doc names it. A route is
+  a `@Serializable` object or data class, so a wrong argument fails at compile time. It needs
+  the Kotlin serialization plugin, which the API client (C4) needs anyway.
+- The alternative: Navigation 3, Google's newer and separate library (stable since November
+  2025). For it: the idea is simple (the back stack, the list of open screens, is a plain
+  list). Against it for this task set: tabs with their own back stacks and ViewModel scoping
+  need extra code, and it adds new libraries. Screens only get callbacks (`onContinue`,
+  `onUnlocked`) and never see the navigator, so a later move is a contained change.
+- Proposed graph: Onboarding (6 steps, C3) -> Main with a bottom bar: Journal, Summaries, Me
+  (C2). Help from the top app bar on every tab (C2). Write and Entry detail inside the Journal
+  tab (D3, D4).
+- Proposed (C2): each tab is a nested graph. Switching tabs saves and restores the tab's state,
+  so the selected tab and each tab's scroll position survive tab switches and rotation
+  (question 1 in `../docs/questions-android.md`).
+- Proposed (C2, D3): system back goes up one level. Leaving Write with unsaved text asks first
+  ("Discard this entry?").
+- Proposed (D1), for Sandesh (lock): the lock is not a destination. An app-level lock state in
+  `security/` decides whether the lock screen covers the app. After unlock the patient is where
+  they were. Today the lock is a plain step in the `NavHost` (placeholder).
+- No deep links in this task set. The design doc opens them only after unlock.
+
+```kotlin
+// sketch
+@Serializable data object Journal
+
+@Serializable data class EntryDetail(val entryId: String)
+
+composable<EntryDetail> { EntryDetailRoute(onBack = navController::popBackStack) }
+
+navController.navigate(EntryDetail(entryId = id))
+```
+
+### 4. How errors reach the screen
+
+- Today: no failure path. The store is in memory and cannot fail. `require` in
+  `InMemoryEntryRepository` guards programmer errors only.
+- Proposed chain (D5): the data layer catches -> a typed error -> the ViewModel -> the UI
+  state -> the screen shows the design doc's wording.
+- Proposed (D2, D5): repository functions that can fail return `DataResult<T>`:
+  `Success(value)` or `Failure(DataError)`. `DataError` is a small closed set, for example
+  Offline, Timeout, Unauthorized, NotFound, Server, Storage, Unknown. Exceptions do not cross
+  the repository line. `CancellationException` is always rethrown, because coroutines use it
+  to stop work.
+- Proposed (D5): the API sends RFC 9457 problem details (a standard JSON error body) with a
+  stable machine code. `data/remote` turns the code into a `DataError`. The body text is never
+  shown and never logged.
+- Proposed (D5, D6): the ViewModel maps the error to a state from design doc section 13, for
+  example the offline banner, "Waiting to upload", or "Couldn't upload yet. We'll keep trying."
+  with Try now. The words live in `strings.xml`, exactly as the design doc has them.
+- Proposed (D5): logs stay content-free: an error code and the `X-Request-Id` value at most.
+  Never entry text, never an exception message (spec FR-P-82).
+
+### 5. How the generated API client plugs in (C4)
+
+- Today: `ThoughtLogApi` in `data/remote` is an empty placeholder. It goes away at C4.
+- Proposed (C4): the Gradle build generates the Kotlin client from the committed OpenAPI
+  document (Retrofit, OkHttp, kotlinx.serialization: spec section 7). It lands in the build
+  folder. It is not committed and not edited, so it cannot drift from the document.
+- Proposed tool (C4): the OpenAPI Generator Gradle plugin. The exact version and options are
+  fixed at C4.
+- Proposed (C4, D5): generated classes stay inside `data/remote`. One small hand-written
+  wrapper per area (for example an entries remote source) is the only code that calls them.
+  It adds the `Idempotency-Key` header (the entry's client UUID, the same on every retry, so
+  the server never stores an entry twice), maps API classes to `data/model`, and turns HTTP and
+  problem-details errors into `DataError`.
+- Proposed (D5): repositories depend on the wrapper's interface, so tests use fakes and the UI
+  never sees an API class.
+- Proposed (D5): one OkHttp client from a Hilt module. An interceptor (code that runs on every
+  request) adds the bearer token from a `TokenProvider` interface; the debug sign-in fills it,
+  and tokens stay in memory. Plain HTTP to localhost only through a debug-only network
+  security config; HTTPS only in release (FR-P-83).
+- Open: where the OpenAPI document lives in the monorepo.
+
+### 6. Tests for each layer
+
+A JVM unit test runs on the PC, with no phone. An instrumented test runs on the emulator. A
+fake is a small hand-written stand-in for a real class.
+
+| Layer | What is tested | Kind of test | Runs on |
+| --- | --- | --- | --- |
+| ViewModel | every state and event | JVM unit, fake repository | CI, local |
+| Repository, mappers, wrapper | mapping, errors, key on retry | JVM unit, fakes | CI, local |
+| Room (D2) | DAOs, private storage, no backup | instrumented | emulator |
+| Screens | `XxxScreen` with fixed state | Compose UI test | emulator |
+| Navigation (C2) | tabs, Help from each tab, back | Compose UI test | emulator |
+| Lock, storage (D1, D2) | timeout, lockout, PIN hash, FLAG_SECURE | instrumented | emulator |
+| Accessibility | labels, touch targets, contrast | Compose UI test + checks | emulator |
+| Whole flow | one path through the app | Compose UI test | emulator |
+
+- Today: `JournalViewModelTest` (5 JVM tests, a fake repository, kotlinx-coroutines-test);
+  `AppSmokeTest` and `JournalFlowTest` on the emulator. The other rows are proposed.
+- Proposed (C4, D5): the wrapper is tested against a mock web server; the idempotency key must
+  be the same on a retry. Proposed (C2, C3): screens are found by test tags.
+- Proposed (D1): the lock tests use a fake clock; the PIN exists only as a salted hash.
+- Proposed (C2, C3): accessibility checks are switched on in Compose UI tests
+  (`enableAccessibilityChecks()`). They need API 34 or newer, so the API 36 emulator. The
+  manual TalkBack and 200% font pass stays.
+- New test libraries (mock web server, accessibility checks) are asked for in their own tasks.
+- Proposed: CI runs `assembleDebug`, `testDebugUnitTest`, `lintDebug` and `ktlintCheck` once
+  the Android job is real (today it is a placeholder). Emulator tests run locally with the
+  command in this README, which is what the definition of done asks for.
+- Proposed (C1): screenshot tests for the 200% font checks. The tool is chosen at C1.
+
+### To decide at the walkthrough
+
+1. Navigation Compose with type-safe routes, or Navigation 3?
+2. One-off events as state (a message field and `onMessageShown()`): yes or no?
+3. The typed text in a `TextFieldState` held by the ViewModel: yes or no?
+4. The lock as an overlay above the app, not a destination: yes or no? (Sandesh)
+5. `DataResult` and `DataError` for everything that can fail: yes or no?
+6. The API client: OpenAPI Generator plugin, one hand-written wrapper per area: yes or no?
+7. Where does the OpenAPI document live in the monorepo?
+8. Emulator tests run locally, CI runs the four checks: yes or no?
+9. The selected tab and each tab's scroll position survive tab switches and rotation: yes or
+   no? (question 1)
+10. Which screenshot-test tool (C1)?
+11. Wording for failures that design doc section 13 has no sentence for, for example an edit
+    or a delete that the server refuses, or a list that cannot refresh.
+12. The gate text in the task doc says designs are written up under `docs/`; task B1 says this
+    README. Which one?
+
+### Agreed at the walkthrough
+
+Not held yet. Agreed changes are recorded here.
+
+## Accessibility from the start (design doc section 15)
+
+Each rule: how we build it, and how we check it. "Today" lines are true for the skeleton.
+
+**1. TalkBack labels.** Every control names the action and its object.
+
+- Build: a text button's visible text is its label. When the text does not name the object,
+  add a content description. Icon-only buttons always get one from `strings.xml`. Decorative
+  images get none.
+- Today: the Delete button's label names the entry ("Delete entry from", then its date and
+  time).
+- Check: UI tests find controls by label (today `JournalFlowTest`); accessibility checks in UI
+  tests (C2); a TalkBack pass for each pull request.
+
+**2. 200% font.** Nothing is cut off; the layout reflows.
+
+- Build: sp for text, dp for layout. No fixed heights around text. Rows that do not fit stack
+  vertically. Cards grow.
+- Check: previews at font scale 2; the emulator with
+  `adb shell settings put system font_scale 2.0` on a roughly 5-inch profile; screenshot tests
+  later (C1).
+- Today: a 5-inch API 36 emulator profile (Pixel 2, 1080 x 1920) exists on Chandan's PC.
+
+**3. Contrast.** At least 4.5:1 for text, 3:1 for icons and borders, in both themes.
+
+- Build (C1): colours come only from `design/tokens.json`; nothing is hard-coded. Dynamic
+  colour (colours taken from the phone's wallpaper) is switched off when the tokens land.
+  Today it is on (`Theme.kt`).
+- Check: Dimple checks the pairings in her tokens proposal; a JVM unit test computes the
+  contrast ratio of our theme's pairs and fails under the limit (C1); accessibility checks in
+  UI tests.
+
+**4. Touch targets.** At least 48 dp.
+
+- Build: Material 3 controls keep 48 dp by default. Anything custom uses
+  `minimumInteractiveComponentSize()`.
+- Today: `PrimaryButton` sets a 48 dp minimum height.
+- Check: accessibility checks in UI tests; the component gallery (C1).
+
+**5. No meaning by colour alone.**
+
+- Build (C1, D3): every status is an icon and a word (private, waiting to upload, failed).
+  Errors are text.
+- Check: review in the component gallery (C1) against design doc section 13.
+
+**6. Reduced motion.**
+
+- Build (C1): only Compose animation APIs, short fades and slides (150 to 250 ms, design doc
+  section 3). With the system setting "Remove animations" on, Compose shows no motion.
+- Check: switch the setting on in the emulator and walk the screens. A few effects may not
+  follow the setting, so this stays a check by hand.
+
+What "from the start" means:
+
+- These checks are in the pull request checklist from C1 on, and accessibility-checked UI
+  tests come with the first real screens (C2, C3).
+- Lint cannot see Compose screens (`lint.xml` checks XML and View code). So those UI tests are
+  what makes an accessibility problem fail a build.
+- Localisation rules already kept: all strings in `strings.xml`, dates in the device's format,
+  40% room for Kannada.
 
 ## Known placeholders
 
