@@ -1,0 +1,7 @@
+# Windows batch files need CRLF to run in cmd.exe. The repo root sets LF for the rest.
+*.bat text eol=crlf
+
+# Binary files: never convert line endings, never show a text diff.
+*.jar binary
+*.png binary
+*.webp binary

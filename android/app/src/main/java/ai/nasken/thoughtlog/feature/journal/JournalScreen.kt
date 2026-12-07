@@ -1,0 +1,147 @@
+package ai.nasken.thoughtlog.feature.journal
+
+import ai.nasken.thoughtlog.R
+import ai.nasken.thoughtlog.data.model.JournalEntry
+import ai.nasken.thoughtlog.ui.components.PrimaryButton
+import ai.nasken.thoughtlog.ui.theme.ThoughtLogTheme
+import android.text.format.DateUtils
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
+/** Connects the screen to its ViewModel. Keep this thin so [JournalScreen] stays previewable. */
+@Composable
+fun JournalRoute(viewModel: JournalViewModel = hiltViewModel()) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    JournalScreen(
+        uiState = uiState,
+        onDraftChanged = viewModel::onDraftChanged,
+        onSave = viewModel::saveDraft,
+        onDelete = viewModel::deleteEntry,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun JournalScreen(
+    uiState: JournalUiState,
+    onDraftChanged: (String) -> Unit,
+    onSave: () -> Unit,
+    onDelete: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            TopAppBar(title = { Text(stringResource(R.string.journal_title)) })
+        },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(horizontal = 16.dp),
+        ) {
+            OutlinedTextField(
+                value = uiState.draft,
+                onValueChange = onDraftChanged,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.journal_draft_label)) },
+                supportingText = {
+                    Text(stringResource(R.string.journal_chars_left, uiState.remainingChars))
+                },
+                minLines = 3,
+            )
+            Spacer(Modifier.height(8.dp))
+            PrimaryButton(
+                text = stringResource(R.string.journal_save),
+                onClick = onSave,
+                enabled = uiState.canSave,
+            )
+            Spacer(Modifier.height(16.dp))
+            if (uiState.entries.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.journal_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            } else {
+                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    items(uiState.entries, key = { it.id }) { entry ->
+                        EntryCard(entry = entry, onDelete = { onDelete(entry.id) })
+                        Spacer(Modifier.height(8.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EntryCard(
+    entry: JournalEntry,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Card(modifier = modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(text = entry.text, style = MaterialTheme.typography.bodyLarge)
+            // TalkBack must name the entry, not only the action (design doc, Accessibility).
+            // DateUtils follows the phone's language and 12/24-hour setting.
+            val createdAt = DateUtils.formatDateTime(
+                LocalContext.current,
+                entry.createdAtEpochMillis,
+                DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME,
+            )
+            val deleteLabel = stringResource(R.string.journal_delete_entry_from, createdAt)
+            TextButton(
+                onClick = onDelete,
+                modifier = Modifier.semantics { contentDescription = deleteLabel },
+            ) {
+                Text(stringResource(R.string.journal_delete))
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun JournalScreenPreview() {
+    ThoughtLogTheme {
+        JournalScreen(
+            uiState = JournalUiState(
+                draft = "Today was calm.",
+                entries = listOf(
+                    JournalEntry(id = 2, text = "Slept well.", createdAtEpochMillis = 0L),
+                    JournalEntry(id = 1, text = "First entry.", createdAtEpochMillis = 0L),
+                ),
+            ),
+            onDraftChanged = {},
+            onSave = {},
+            onDelete = {},
+        )
+    }
+}
