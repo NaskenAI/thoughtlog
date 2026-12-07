@@ -163,10 +163,11 @@ Worked example, today's code: the patient taps Save.
   same: ViewModel events should always result in a UI state update.
 - Proposed (C3): navigation after an action works the same way. The Route sees a state field,
   navigates, and tells the ViewModel it is done.
-- Proposed (C2, C3, D3): state that must survive process death (Android stops the app in the
+- Proposed (C3, D3): state that must survive process death (Android stops the app in the
   background to free memory) goes through `SavedStateHandle`, a small store Android keeps for
-  the ViewModel: draft text, onboarding fields, the selected tab. Today the draft is a plain
-  `MutableStateFlow` and does not survive it.
+  the ViewModel: draft text and onboarding fields. Today the draft is a plain
+  `MutableStateFlow` and does not survive it. The selected tab needs no code of ours: the
+  navigation library saves its back stack, and with it the tab, by itself.
 - Proposed (D3): the text being typed lives in a `TextFieldState` held by the ViewModel, next
   to the UI state, so the box updates at once. Today the journal box goes through `combine` +
   `stateIn`, which can fall behind fast typing.
@@ -335,9 +336,8 @@ Each rule: how we build it, and how we check it. "Today" lines are true for the 
 - Build: sp for text, dp for layout. No fixed heights around text. Rows that do not fit stack
   vertically. Cards grow.
 - Check: previews at font scale 2; the emulator with
-  `adb shell settings put system font_scale 2.0` on a roughly 5-inch profile; screenshot tests
-  later (C1).
-- Today: a 5-inch API 36 emulator profile (Pixel 2, 1080 x 1920) exists on Chandan's PC.
+  `adb shell settings put system font_scale 2.0` on a roughly 5-inch profile (for example
+  Pixel 2, 1080 x 1920, with an API 36 image); screenshot tests later (C1).
 
 **3. Contrast.** At least 4.5:1 for text, 3:1 for icons and borders, in both themes.
 
