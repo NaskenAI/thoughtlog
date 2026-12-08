@@ -107,12 +107,22 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # The Gradle daemon asks for JDK 25 (android/gradle/gradle-daemon-jvm.properties).
-      # The cache keeps the Gradle files between runs.
+      # The Gradle cache works only within one pull request: GitHub ties a cache
+      # saved by a pull_request run to that pull request. A new pull request
+      # starts cold.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '25'
           cache: gradle
+          # The default key looks for gradle/*.versions.toml at the repo root, so it
+          # misses android/gradle/libs.versions.toml, which holds every library
+          # version. List the files the key is built from.
+          cache-dependency-path: |
+            android/**/*.gradle*
+            android/gradle.properties
+            android/gradle/wrapper/gradle-wrapper.properties
+            android/gradle/libs.versions.toml
       - name: Build the debug APK
         run: ./gradlew assembleDebug
       - name: Unit tests
