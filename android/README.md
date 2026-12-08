@@ -150,6 +150,14 @@ Worked example, today's code: the patient taps Save.
 | Storage | in memory, gone when the app closes | Room in the app's private storage (D2) |
 | Network | none | generated client (C4), real calls (D5) |
 
+- Open (D2), for Sandesh (storage): two documents disagree. Spec section 7 says the Room
+  database is encrypted with SQLCipher, the key wrapped by an Android Keystore key. The
+  Android task document says no app-level encryption in this version (decision D24, which is
+  not in the spec's decisions register): Android's own storage encryption (on phones with a
+  screen lock) and the app sandbox are relied on, and storage stays behind the repository
+  interfaces so SQLCipher can be added later. Until this is decided (point 13), the plan is
+  Room in private storage.
+
 ### 2. UI state and one-off events
 
 - Today: the journal screen has one immutable `data class`, `JournalUiState`. The ViewModel
@@ -236,8 +244,10 @@ navController.navigate(EntryDetail(entryId = id))
   the repository line. `CancellationException` is always rethrown, because coroutines use it
   to stop work.
 - Proposed (D5): the API sends RFC 9457 problem details (a standard JSON error body) with a
-  stable machine code. `data/remote` turns the code into a `DataError`. The body text is never
-  shown and never logged.
+  stable machine code in its `code` field, for example `entry.not_found`. The codes are the
+  ones in the backend's error registry (proposed in `../backend/README.md`, "HTTP plumbing").
+  `data/remote` maps by `code` only and turns it into a `DataError`. It never reads `title` or
+  other text to decide. The body text is never shown and never logged.
 - Proposed (D5, D6): the ViewModel maps the error to a state from design doc section 13, for
   example the offline banner, "Waiting to upload", or "Couldn't upload yet. We'll keep trying."
   with Try now. The words live in `strings.xml`, exactly as the design doc has them.
@@ -263,7 +273,9 @@ navController.navigate(EntryDetail(entryId = id))
   request) adds the bearer token from a `TokenProvider` interface; the debug sign-in fills it,
   and tokens stay in memory. Plain HTTP to localhost only through a debug-only network
   security config; HTTPS only in release (FR-P-83).
-- Open: where the OpenAPI document lives in the monorepo.
+- Open: where the OpenAPI document lives in the monorepo. The web app's types are generated
+  from the same document, with a CI check that fails when they are stale
+  (`../web/README.md`), so it is one decision for Android and web (point 7).
 
 ### 6. Tests for each layer
 
@@ -286,13 +298,17 @@ fake is a small hand-written stand-in for a real class.
 - Proposed (C4, D5): the wrapper is tested against a mock web server; the idempotency key must
   be the same on a retry. Proposed (C2, C3): screens are found by test tags.
 - Proposed (D1): the lock tests use a fake clock; the PIN exists only as a salted hash.
+- Open (D2): if point 13 is decided for SQLCipher, the Room tests also check that the database
+  file cannot be read without the key.
 - Proposed (C2, C3): accessibility checks are switched on in Compose UI tests
   (`enableAccessibilityChecks()`). They need API 34 or newer, so the API 36 emulator. The
   manual TalkBack and 200% font pass stays.
 - New test libraries (mock web server, accessibility checks) are asked for in their own tasks.
 - Proposed: CI runs `assembleDebug`, `testDebugUnitTest`, `lintDebug` and `ktlintCheck` once
   the Android job is real (today it is a placeholder). Emulator tests run locally with the
-  command in this README, which is what the definition of done asks for.
+  command in this README, which is what the definition of done asks for. It also keeps the
+  ground rule in the repo README, no cloud accounts: the spec's Firebase Test Lab would need
+  one.
 - Proposed (C1): screenshot tests for the 200% font checks. The tool is chosen at C1.
 
 ### To decide at the walkthrough
@@ -303,7 +319,8 @@ fake is a small hand-written stand-in for a real class.
 4. The lock as an overlay above the app, not a destination: yes or no? (Sandesh)
 5. `DataResult` and `DataError` for everything that can fail: yes or no?
 6. The API client: OpenAPI Generator plugin, one hand-written wrapper per area: yes or no?
-7. Where does the OpenAPI document live in the monorepo?
+7. Where does the OpenAPI document live in the monorepo? One answer for Android and web.
+   (Sumukha, Dimple)
 8. Emulator tests run locally, CI runs the four checks: yes or no?
 9. The selected tab and each tab's scroll position survive tab switches and rotation: yes or
    no? (question 1)
@@ -312,6 +329,9 @@ fake is a small hand-written stand-in for a real class.
     or a delete that the server refuses, or a list that cannot refresh.
 12. The gate text in the task doc says designs are written up under `docs/`; task B1 says this
     README. Which one?
+13. Storage (D2): spec section 7 says SQLCipher with a Keystore-wrapped key; the Android task
+    document says no app-level encryption in this version (decision D24). Which one holds?
+    (Sandesh)
 
 ### Agreed at the walkthrough
 
@@ -367,6 +387,15 @@ Each rule: how we build it, and how we check it. "Today" lines are true for the 
   section 3). With the system setting "Remove animations" on, Compose shows no motion.
 - Check: switch the setting on in the emulator and walk the screens. A few effects may not
   follow the setting, so this stays a check by hand.
+
+Rules of section 15 that come with later screens. Photo, voice and summary review are not in
+this task set, so the rules are listed here and go into `docs/android-next.md` (E3):
+
+- The record button is 72 dp.
+- Voice recording shows a timer and a level meter, and announces "Recording" and "Stopped" to
+  TalkBack.
+- Photo capture gives spoken hints for page alignment when TalkBack is on.
+- A statement row reads as one unit: its label, its text, then "Show my words, button".
 
 What "from the start" means:
 
