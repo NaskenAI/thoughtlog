@@ -111,3 +111,9 @@ To be filled in at the walkthrough: the date, who was there, and what changed in
 | Change | Decided by | Date |
 | --- | --- | --- |
 | | | |
+
+## 7. Confirmations (task B1)
+
+This file was merged into `main` as draft 1 on 8 December 2026, before the walkthrough.
+
+- [ ] The walkthrough with Sandesh and the team is held, and the agreed changes are written in section 6.
