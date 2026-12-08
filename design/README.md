@@ -47,6 +47,30 @@ Rule: at least 4.5:1 for text, 3:1 for icons and borders, in both themes. Run on
 
 The pairings cover every colour the design doc assigns a use to: body and secondary text on both surfaces, text on primary, secondary and the warning container, the "Edited by you" label colour, destructive and help accents as text and icons, and borders.
 
+## Extra Material 3 roles and styles in the Android theme (proposed by Chandan)
+
+Compose's Material 3 has more colour roles and text styles than `tokens.json` lists, and components read some of them by default. A role or style the theme leaves unset is filled from Material's baseline purple palette or default sizes. So the Android theme sets them all. Chandan proposes to fill them from the existing tokens, with **no new colours and no new sizes** (his comments on pull request 19). It is an Android-side mapping, not new entries in `tokens.json`.
+
+| Compose colour role | Read by default for | Set to |
+| --- | --- | --- |
+| `background`, `onBackground` | the screen background (`Scaffold`) | `surface`, `onSurface` |
+| `onPrimaryContainer` | text and icon on the "New entry" button | `onSurface` |
+| `secondaryContainer`, `onSecondaryContainer` | selected chips, the pill behind the selected tab | `primaryContainer`, `onSurface` |
+| `surfaceContainerLow`, `surfaceContainerHigh`, `surfaceContainerHighest` | bottom sheets, dialogs, filled cards | `surfaceContainer` |
+| `inverseSurface`, `inverseOnSurface` | snackbars | `onSurface`, `surface` |
+
+| Compose text style | Read by default for | Set to |
+| --- | --- | --- |
+| `labelMedium` | labels in the bottom navigation | `labelSmall` (12) |
+| `bodySmall` | the small label and the line under a text field, such as the character counter | `labelSmall` (12) |
+| `headlineSmall` | dialog titles | `titleLarge` (22) |
+
+The other six Material styles keep Material's sizes, and all fifteen use the token font.
+
+Contrast: every pairing this creates uses two colours that `contrastPairs` already checks together, `onSurface` with `surface`, with `surfaceContainer` and with `primaryContainer`. The lowest ratio among them is 7.42 (dark theme, `primaryContainer`) and the highest is 17.13. The inverse pairing has the same ratio as `onSurface` on `surface`. So the existing check still covers it.
+
+Status: proposed, to confirm at the walkthrough. See open point 6.
+
 ## Open points for the walkthrough
 
 1. **The design doc's `outline` fails its own rule.** `#C6C9CC` ("card borders, dividers") against the `surface` background is 1.54:1, and 1.66:1 against `surfaceContainer`. Borders need 3:1. Proposal: `outline` becomes `#80848A` (3.48:1 and 3.76:1), and the old value stays as `outlineVariant` for dividers, which carry no meaning. Cards keep a soft look, but their borders get darker. Decides: Sandesh, who owns the design doc.
@@ -54,3 +78,4 @@ The pairings cover every colour the design doc assigns a use to: body and second
 3. **Two colour roles are new:** `onSecondary` and `outlineVariant`. The doc names no colour for text on `secondary`.
 4. **Chandan's question 5** in `docs/questions-android.md` asks for the path and top-level names. Proposal: `design/tokens.json` with the Material 3 role names, as above. Chandan confirms they work for the Compose theme.
 5. **The Android theme must not use dynamic colour.** The current skeleton takes colours from the wallpaper on Android 12 and later. Once the theme reads this file, dynamic colour has to be off, or the tokens are ignored on most phones.
+6. **The extra Material 3 roles and styles.** Keep Chandan's mapping on the Android side, or add the roles and styles to `tokens.json` as real entries, for example if the web wants the same names. My recommendation: keep it Android-side, because the web's CSS variables use only the 15 roles. Decides: Dimple, with Chandan.
