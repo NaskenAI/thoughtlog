@@ -79,3 +79,8 @@ Status: proposed, to confirm at the walkthrough. See open point 6.
 4. **Chandan's question 5** in `docs/questions-android.md` asks for the path and top-level names. Proposal: `design/tokens.json` with the Material 3 role names, as above. Chandan confirms they work for the Compose theme.
 5. **The Android theme must not use dynamic colour.** The current skeleton takes colours from the wallpaper on Android 12 and later. Once the theme reads this file, dynamic colour has to be off, or the tokens are ignored on most phones.
 6. **The extra Material 3 roles and styles.** Keep Chandan's mapping on the Android side, or add the roles and styles to `tokens.json` as real entries, for example if the web wants the same names. My recommendation: keep it Android-side, because the web's CSS variables use only the 15 roles. Decides: Dimple, with Chandan.
+
+## Confirmations (task B2)
+
+- [x] Chandan: the names and values work for the Compose theme (review on pull request 19, 7 December 2026).
+- [ ] Open points 1, 2 and 6 are decided at the walkthrough, and the decisions are written here and in the changelog.
