@@ -461,6 +461,21 @@ Decides: Sumukha.
 
 ## 7. Agreed changes
 
+### Positions recorded before the walkthrough
+
+Sumukha's answers to the questions that are his, sent to Dimple in chat on 7 December 2026. These are positions, not decisions: nothing is agreed until the walkthrough, and the sections above have not been changed to match.
+
+| Question | Sumukha's position | Status |
+| --- | --- | --- |
+| Q2 (revision key) | Agrees with option (a): `entry_body` gets `revision` and `entry` gets `current_revision`. | Agrees, to confirm |
+| Q3 (retired spans) | Prefers no `retired_at` column. A span is retired when its revision is below `entry.current_revision`, so spans are never updated. Keeping `retired_at` with a column-level update privilege also works for him. | Open, decide at the walkthrough |
+| Q7 (reviewed hash) | Agrees with option (a): compute the hash from the therapist-visible content at preview and share time, and store it only in `consent_record`. Wants Sriranjini to confirm the RFC 8785 canonical JSON approach. | Agrees, waiting for Sriranjini |
+| Q8 (removal cause) | Agrees with option (a): add `removal_cause` (null, `patient`, `source_changed`) to `claim_review`. | Agrees, to confirm |
+| Q16 (idempotency) | Agrees: HMAC-SHA-256 with a key ID for the request hash, and delete idempotency rows older than 24 hours. | Agrees, to confirm |
+| Q18 (status and date) | Wants the allowed `entry.status` moves written as a table in this design and enforced in code. For `entry_date`, the app always sends it, with no server default. | Open, decide at the walkthrough |
+
+### Agreed at the walkthrough
+
 To be filled in at the walkthrough: the date, who was there, each question's decision, and what changed in this file.
 
 | Question | Decision | Date | Decided by |
