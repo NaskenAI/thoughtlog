@@ -1,5 +1,93 @@
 # web/
 
-The therapist web app.
+The ThoughtLog therapist web app. Owner: Dimple.
 
-This is a placeholder. It is replaced by the owner (Dimple).
+**Status: planned, nothing built yet.** The project is set up in task C1. This file is the structure proposal for the milestone B walkthrough (task B1), and it will be replaced with install, run and test steps when the project exists. Sources: spec section 8, design doc sections 12 to 15, and the task set 1 tasks C1 and D1 to D5.
+
+The app shows a signed-in therapist what their patients chose to share: approved summaries with the patient's own words beneath each statement. It keeps nothing on the device.
+
+## Stack (spec section 8)
+
+- React with TypeScript in strict mode, built with Vite.
+- ESLint with the TypeScript, React Hooks and jsx-a11y rule sets, Prettier, Vitest with Testing Library.
+- A router, and a query cache held in memory for server state (TanStack Query is the common choice the task document names; to confirm).
+- Playwright for the sign-in check in CI (task D5).
+- The Node version is pinned (an `.nvmrc`) and the lock file is committed.
+- Browsers: the current and previous major versions of Chrome, Edge, Firefox and Safari. The layout works from 768 px wide.
+
+## Routes
+
+The pages are the ones in design doc section 12. The paths are proposed.
+
+| Page | Proposed path | Content | In task set 1 |
+| --- | --- | --- | --- |
+| Sign in | `/sign-in` | Sign-in, and the line "This system contains confidential patient information." | yes |
+| Patients | `/patients` | Linked patients by the therapist's private reference, linked since, latest summary, unopened marker. Refreshes every 60 seconds while the tab is open and visible. | yes, mock data |
+| Patient | `/patients/:patientId` | Shared summaries, newest first. | yes, mock data |
+| Summary | `/patients/:patientId/summaries/:shareId` | Collapsible excerpts, flag a statement, feedback panel. Feedback and flags are not sent anywhere. | yes, mock data |
+| Invites | `/invites` | Placeholder. | placeholder |
+| Account | `/account` | Placeholder. | placeholder |
+
+No print or download controls (decision D7, default disabled). Every page has the empty and error states from design doc section 13.
+
+## Data access
+
+One module sits between the pages and the API. Pages get data from it and from nothing else.
+
+- Its functions are shaped like the three therapist endpoints the pages need (spec section 13): the linked patients (`GET /v1/therapist/patients`), the shares of one patient (`GET /v1/therapist/patients/{id}/shares`), and one share (`GET /v1/therapist/shares/{id}`). Function names are proposed: `getPatients`, `getPatientShares`, `getShare`.
+- In task set 1 the module is served from mock data shaped on spec section 13, including its "Example: therapist packet response", filled with content from Sriranjini's example packet.
+- When those endpoints exist, switching to the generated client changes only this module. A test swaps the mock for a fake HTTP server without changing any page.
+- Problem-details errors map to the wording in design doc section 13.
+
+## Sign-in
+
+One sign-in interface with two adapters behind it.
+
+- **Real adapter.** The authorisation code flow with PKCE against an OpenID Connect provider, through a standard client library (`oidc-client-ts` is the one named). Tested in CI against the mock identity provider. Microsoft Entra External ID later replaces it through the same interface, with MSAL.js.
+- **Development adapter.** For daily work. It lists the seeded therapists and signs in as one with no network call, producing the same identity shape as the real adapter. It is switched on by a build-time flag, loaded by a dynamic import, and **the production build must not contain it**. A CI check builds for production and searches the output for a marker string that exists only in that adapter.
+- The therapist's name shown in the header comes from the token or the development identity. There is no therapist profile endpoint.
+- A page reload asks the therapist to sign in again.
+
+## Where state lives
+
+- **Tokens and sign-in state live in memory only.** Many OpenID Connect libraries keep state in `sessionStorage` by default, so the library is configured with an in-memory store.
+- **Nothing is written to `localStorage`, `sessionStorage` or IndexedDB.** An ESLint rule (`no-restricted-globals` and `no-restricted-properties`) fails the build on any use. A test spies on every browser storage API during sign-in, use and sign-out and finds no writes, and the end-to-end check confirms nothing was written.
+- Sign-out clears everything held in memory.
+
+## Generated API types
+
+The types and client are generated from Sumukha's draft OpenAPI document as part of the build, and CI fails if the generated code is stale. The generator tool is not named in the task document (to decide in C2). Anything awkward from the web side is reported to Sumukha.
+
+## Design tokens and accessibility
+
+- Colours, type, spacing and shapes come from CSS variables generated from `design/tokens.json`, so both apps share them. No colour values in the web code.
+- WCAG 2.1 AA basics (design doc section 15): everything works with the keyboard alone, with visible focus, landmarks and a sensible heading order. `jsx-a11y` runs in lint and an axe check runs in tests.
+- Below 1024 px the feedback panel moves under the summary.
+- Copy follows design doc section 14: plain, neutral wording, no condition named, destructive buttons name their consequence.
+
+## Rules the code must follow (spec section 8)
+
+- No patient data in URLs, page titles or browser history. See open point 4.
+- No third-party scripts, analytics or fonts loaded from other sites.
+- Every API response with patient content is sent with `Cache-Control: no-store`.
+- The session ends after 15 idle minutes or 8 hours, with a warning one minute before (proposed in the spec).
+
+## Commands
+
+Not available yet. They arrive with task C1: install from the lock file, lint, type check, test and build. CI runs the same commands.
+
+## Not in this task set
+
+Therapist API endpoints, saving feedback or statement flags to a server, the invite flow, new-summary emails, printing or downloading summaries, Microsoft Entra sign-in and MFA.
+
+## Open points for the walkthrough
+
+1. **The identity shape and the token claims.** To agree with Sriranjini and Sumukha, so the development adapter behaves like the real one. Proposed shape: user ID, role, clinic ID and display name. The claim names and the exact issuer string come from the local stack design (Sriranjini's question 7).
+2. **The seeded therapist list.** The development adapter mimics it. Sriranjini proposes two clinics, each with one therapist and two patients, and one operator, with fixed IDs (her question 9).
+3. **The router and the query library.** The task document names TanStack Query as an example and no router.
+4. **IDs in the paths.** The proposed routes carry opaque patient and share IDs, and the rules say no patient data in URLs. Are opaque IDs acceptable? The alternative is to keep the selection in memory and use fixed paths.
+5. **The build-time flag name** for the development adapter, and the marker string for the production-bundle check.
+
+## Agreed changes
+
+To be filled in at the walkthrough.
