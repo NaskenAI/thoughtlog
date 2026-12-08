@@ -93,11 +93,22 @@ Rules:
 - The app turns every `TokenRejected` into a 401 with one generic error code, `auth.token_rejected` (proposed). The reason code goes to the log, not to the caller.
 - The mapping from raw token claims to `VerifiedClaims` sits in one function, so changing a claim name touches one place.
 
+What the app does with each outcome (proposed):
+
+| Outcome | HTTP status | Error code | Where |
+| --- | --- | --- | --- |
+| Any `TokenRejected` reason: `missing_token`, `malformed`, `bad_signature`, `wrong_issuer`, `wrong_audience`, `expired`, `not_yet_valid`, `unknown_key_id`, `disallowed_algorithm`, `missing_claim` | 401 | `auth.token_rejected` | the verifier, task C6 |
+| Valid token, but no matching user in the database | 403 | `auth.user_unknown` | users and roles, task D7 |
+| Valid user, role not allowed for this endpoint | 403, or 404 when the caller may not know the resource exists (spec section 13) | the endpoint's own code, or `auth.forbidden` | role checks, task D7 |
+
+The verifier only ever raises `TokenRejected`. The other two rows are not its job. All three codes are new, so they go in the error registry (task C5).
+
 Open points for the walkthrough:
 
-1. **Operators have no clinic.** Proposal: `clinic_id` is `None` for operators only, and a patient or therapist token without a clinic is rejected with `missing_claim`.
-2. **Five roles in the spec, three in `role`.** The clinic administrator role is held by an operator in v1, and the pipeline worker is a service identity, not a person with a token. Proposal: leave both out of `role` for now.
+1. **Operators have no clinic.** Proposal: `clinic_id` is `None` for operators only, and nothing else changes for them. A patient or therapist token with no clinic is rejected with `missing_claim`, so it gets the 401 above. Handlers can rely on `clinic_id` being set for those two roles.
+2. **Who calls the API.** In v1 three roles call the endpoints: patient (the Android app), therapist (the web app) and operator (the admin endpoints; the clinic administrator role is held by an operator). The pipeline worker is a service identity and does not call the API with a user token, so it is not in `role`. Proposal: `role` stays these three, and `clinic_admin` is added if that role ever becomes a separate person.
 3. **Claim names and the exact issuer string** come from the local stack design (Sriranjini's question 7). The verifier follows whatever is agreed.
+4. **The 403 for an unknown user** is my proposal. Spec section 13 only says 404 for resources the caller may not know exist, and 403 otherwise. Sandesh decides, since it is a sign-in rule.
 
 ### HTTP plumbing
 
