@@ -94,8 +94,21 @@ jobs:
     needs: changes
     if: needs.changes.outputs.pipeline == 'true'
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pipeline
     steps:
-      - run: echo "pipeline placeholder"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install uv
+        run: pipx install uv==0.11.7
+      - name: Install from the lock file
+        run: uv sync --locked
+      - name: Lint
+        run: uv run python -m poethepoet lint
+      - name: Type check
+        run: uv run python -m poethepoet typecheck
+      - name: Test
+        run: uv run python -m poethepoet test
 
   android:
     needs: changes
