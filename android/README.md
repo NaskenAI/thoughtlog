@@ -304,11 +304,11 @@ fake is a small hand-written stand-in for a real class.
   (`enableAccessibilityChecks()`). They need API 34 or newer, so the API 36 emulator. The
   manual TalkBack and 200% font pass stays.
 - New test libraries (mock web server, accessibility checks) are asked for in their own tasks.
-- Proposed: CI runs `assembleDebug`, `testDebugUnitTest`, `lintDebug` and `ktlintCheck` once
-  the Android job is real (today it is a placeholder). Emulator tests run locally with the
-  command in this README, which is what the definition of done asks for. It also keeps the
-  ground rule in the repo README, no cloud accounts: the spec's Firebase Test Lab would need
-  one.
+- Today: CI runs `assembleDebug`, `testDebugUnitTest`, `lintDebug` and `ktlintCheck` on every
+  pull request that touches `android/` or `design/` (the `android` job in
+  `.github/workflows/ci.yml`). Emulator tests run locally with the command in this README,
+  which is what the definition of done asks for. It also keeps the ground rule in the repo
+  README, no cloud accounts: the spec's Firebase Test Lab would need one.
 - Proposed (C1): screenshot tests for the 200% font checks. The tool is chosen at C1.
 
 ### To decide at the walkthrough
@@ -410,4 +410,4 @@ What "from the start" means:
 
 - Strings are English only and not reviewed by the content/persona owner yet.
 - Onboarding and Lock screens have no real logic.
-- Release signing is a milestone E topic. The Android job in CI is still a placeholder.
+- Release signing is a milestone E topic.
