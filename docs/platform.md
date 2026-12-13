@@ -34,12 +34,12 @@ One monorepo, `NaskenAI/thoughtlog`. Each folder has its own README.
 One workflow, `.github/workflows/ci.yml`, runs on every pull request. It runs only the jobs for the folders the pull request touches, plus secret scanning, and ends in one summary job. Nothing deploys.
 
 | Job | Runs when | What it does today | Planned |
-| --- | --- | --- | --- |
-| `changes` | always | Works out which folders changed (`dorny/paths-filter`). | Add the segmenter package path to the backend filter. |
+|---|---|---|---|
+| `changes` | always | Works out which folders changed (`dorny/paths-filter`), including `pipeline/segmenter/**` for the backend job (pull request 28). | |
 | `secret-scan` | every pull request, any path | Runs the gitleaks command line, version 8.30.1, over only the pull request's own commits. `.gitleaks.toml` allows the public Azurite development key. | |
-| `backend` | `backend/**` | Starts a `postgres:16.16` service, installs from the lock file with uv, then lint, type check and tests. | A step that runs the stack's role script with `psql`; a trigger on segmenter changes. |
-| `pipeline` | `pipeline/**`, `corpus/**` | Placeholder on `main`. Pull request 17 makes it real: lint, type check and tests. | Corpus validator and evaluation command. |
-| `android` | `android/**`, `design/**` | Placeholder. | Gradle build, unit tests, lint and ktlint, with a Gradle cache, once the Android skeleton is merged. |
+| `backend` | `backend/**`, `pipeline/segmenter/**` | Starts a `postgres:16.16` service, installs from the lock file with uv, then lint, type check and tests. | A step that runs the stack's role script with `psql`. |
+| `pipeline` | `pipeline/**`, `corpus/**` | Lint, type check and tests, using uv and the lock file. | Corpus validator and evaluation command. |
+| `android` | `android/**`, `design/**` | Debug build, unit tests, lint and ktlint, with a Gradle cache (pull request 24). | |
 | `web` | `web/**`, `design/**` | Placeholder. | Install from the lock file, lint, type check, tests, production build, with an npm cache (task C1). |
 | `stack` | `stack/**` | Placeholder. | Sriranjini's smoke test. |
 | `summary` | always | Passes unless a job it waits for failed or was cancelled. Skipped jobs count as a pass. | |
@@ -94,10 +94,7 @@ A squash merge puts one new commit on `main`, not the branch's commits. A pull r
 ## 5. Planned CI work
 
 | Work | Task | Waiting on |
-| --- | --- | --- |
-| Android job | A3 | The Android skeleton (pull request 16) merged |
-| Pipeline job | A3 | Pipeline skeleton (pull request 17) merged |
-| Segmenter trigger on the backend job | C8 | Pull request 17 merged: the path is `pipeline/segmenter/**` |
+|---|---|---|
 | Role script step in the backend job | A3 | Sriranjini's script in `stack/` |
 | Web job | C1 | The web project |
 | Contract drift check | C3 | Sumukha's regeneration command |
