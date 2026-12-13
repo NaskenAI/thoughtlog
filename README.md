@@ -70,12 +70,14 @@ The repository is public, so GitHub can enforce these rules with a ruleset that 
 
 ## CI run times
 
-Typical run time of each job, measured on 1 December 2026. Only `backend` runs real checks so far; the other component jobs are placeholders.
+Typical run time of each job, measured in December 2026. Backend, pipeline and android run real checks. Stack and web are still placeholders.
 
 | Job | Typical run time |
-| --- | --- |
-| `changes` | 5 to 14 seconds |
-| `secret-scan` | 5 to 10 seconds |
-| `backend` | 35 to 39 seconds |
-| `pipeline`, `android`, `stack`, `web` | 2 to 3 seconds each (placeholders) |
-| `summary` | 3 to 5 seconds |
+|---|---|
+| changes | 5 to 14 seconds |
+| secret-scan | 5 to 10 seconds |
+| backend | 35 to 54 seconds |
+| pipeline | about 35 seconds |
+| android | 3 minutes 35 seconds to 3 minutes 52 seconds |
+| stack, web | 2 to 3 seconds each (placeholders) |
+| summary | 3 to 5 seconds |
