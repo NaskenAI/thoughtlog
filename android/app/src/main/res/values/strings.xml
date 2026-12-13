@@ -11,7 +11,7 @@
     <string name="onboarding_body">A private journal you can share with your therapist, only when you choose.</string>
     <string name="onboarding_continue">Continue</string>
 
-    <!-- App lock (real PIN and biometric lock come in milestone C) -->
+    <!-- App lock (the real PIN and biometric lock come with task D1) -->
     <string name="lock_title">ThoughtLog is locked</string>
     <string name="lock_body">Unlock to open your journal.</string>
     <string name="lock_unlock">Unlock</string>
