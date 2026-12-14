@@ -134,3 +134,10 @@ Three small modules, with no database. Task C5.
 - Test (task C5): a request carrying a known piece of entry text must not leave that text in any captured log line.
 
 The app factory (task D6) installs the token verifier and these three modules in one place, so any of them can be replaced without touching handlers.
+
+### Confirmation (task B3)
+
+This section was merged into `main` as draft 1 on 8 December 2026, before Sumukha had confirmed it. The confirmation is still pending.
+
+- [ ] Sumukha: the interfaces are clear enough to build the endpoints on. His three questions on pull request 20 were answered in the text above; he has not yet replied.
+- [ ] Open point 4 (the 403 for an unknown user) is decided by Sandesh at the walkthrough, and the decision is written here.

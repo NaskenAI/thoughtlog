@@ -91,3 +91,10 @@ Therapist API endpoints, saving feedback or statement flags to a server, the inv
 ## Agreed changes
 
 To be filled in at the walkthrough.
+
+## Confirmations (task B1)
+
+This file was merged into `main` as draft 1 on 8 December 2026, before the walkthrough and before the agreements below.
+
+- [ ] Sriranjini and Sumukha: the identity shape, the token claim names and the seeded therapist list are agreed (open points 1 and 2).
+- [ ] The walkthrough with Sandesh and the team is held, and the agreed changes are written above.
