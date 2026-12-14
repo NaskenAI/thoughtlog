@@ -25,4 +25,25 @@
     <!-- TalkBack label for the Delete button; %1$s is the entry's date and time. -->
     <string name="journal_delete_entry_from">Delete entry from %1$s</string>
     <string name="journal_empty">No entries yet. Your first entry will show up here.</string>
+
+    <!-- Navigation: bottom tabs and the two top app bar icons -->
+    <string name="nav_tab_journal">Journal</string>
+    <string name="nav_tab_summaries">Summaries</string>
+    <string name="nav_tab_me">Me</string>
+    <!-- TalkBack label of the back arrow in a top app bar. -->
+    <string name="nav_back">Go back</string>
+    <!-- TalkBack label of the Help icon in a top app bar. -->
+    <string name="nav_open_help">Open Help</string>
+
+    <!-- Summaries: empty state, wording from design doc section 13 -->
+    <string name="summaries_title">Summaries</string>
+    <string name="summaries_empty">When you\'re ready, ThoughtLog can draft a short summary of your entries for you to check.</string>
+
+    <!-- Me: placeholder until the design doc has the wording (docs/questions-android.md, row 14) -->
+    <string name="me_title">Me</string>
+    <string name="me_empty">Your settings will be here.</string>
+
+    <!-- Help: placeholder; the safety help screen is not in task set 1 (docs/questions-android.md, row 15) -->
+    <string name="help_title">Help</string>
+    <string name="help_placeholder">Help is not ready in this version.</string>
 </resources>

@@ -3,6 +3,8 @@ package ai.nasken.thoughtlog.feature.journal
 import ai.nasken.thoughtlog.R
 import ai.nasken.thoughtlog.data.model.JournalEntry
 import ai.nasken.thoughtlog.ui.components.PrimaryButton
+import ai.nasken.thoughtlog.ui.components.ThoughtLogTopAppBar
+import ai.nasken.thoughtlog.ui.navigation.TestTags
 import ai.nasken.thoughtlog.ui.theme.ThoughtLogTheme
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Column
@@ -14,17 +16,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -35,29 +36,36 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /** Connects the screen to its ViewModel. Keep this thin so [JournalScreen] stays previewable. */
 @Composable
-fun JournalRoute(viewModel: JournalViewModel = hiltViewModel()) {
+fun JournalRoute(
+    onHelp: () -> Unit,
+    viewModel: JournalViewModel = hiltViewModel(),
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     JournalScreen(
         uiState = uiState,
         onDraftChanged = viewModel::onDraftChanged,
         onSave = viewModel::saveDraft,
         onDelete = viewModel::deleteEntry,
+        onHelp = onHelp,
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JournalScreen(
     uiState: JournalUiState,
     onDraftChanged: (String) -> Unit,
     onSave: () -> Unit,
     onDelete: (Long) -> Unit,
+    onHelp: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.testTag(TestTags.JOURNAL_SCREEN),
         topBar = {
-            TopAppBar(title = { Text(stringResource(R.string.journal_title)) })
+            ThoughtLogTopAppBar(
+                title = stringResource(R.string.journal_title),
+                onHelp = onHelp,
+            )
         },
     ) { innerPadding ->
         Column(
@@ -142,6 +150,7 @@ private fun JournalScreenPreview() {
             onDraftChanged = {},
             onSave = {},
             onDelete = {},
+            onHelp = {},
         )
     }
 }
