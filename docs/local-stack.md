@@ -38,12 +38,13 @@ The stack holds made-up (synthetic) data only. One command starts it, one stops 
 | Name | What it is | Version | Port | Copy of (on Azure) |
 | --- | --- | --- | --- | --- |
 | `db` | Database | `postgres:16.16` | 5432 | Azure Database for PostgreSQL |
-| `blob` | File storage | `mcr.microsoft.com/azure-storage/azurite:3.38.0` | 10000 | Azure Blob Storage |
+| `blob` | File storage (off unless you turn it on) | `mcr.microsoft.com/azure-storage/azurite:3.38.0` | 10000 | Azure Blob Storage |
 | `idp` | Test sign-in server | `ghcr.io/navikt/mock-oauth2-server:8.0.1` | 8080 | Microsoft Entra External ID |
 | `api` | Backend API (added later) | built from `backend/` | 8000 | Azure Container Apps |
 
 Rules for all services:
 
+- **File storage is optional.** Nothing in task set 1 uses it, so it is off by default to save memory (section 11). My task document lists it as part of the stack, so Sandesh needs to agree to this.
 - **Only your own laptop can reach them.** Every port is opened on `127.0.0.1` only, not to other computers on the network.
 - **Each service reports when it is ready** (a "health check"), so the others wait for it. The database uses `pg_isready`; the sign-in server answers at `/isalive`. If a service has no tool to report this, the services that need it simply try again until it answers.
 - **Names have no underscore.** The sign-in server (version 8) refuses addresses with `_` in them.
@@ -69,10 +70,24 @@ What every token contains:
 
 **How you get a token:**
 
-- **From the command line** (for backend tests and the Android test sign-in): run the token command with a username, for example `patient-a1`. The sign-in server's settings file says which claims each username gets.
+- **From the command line** (for backend tests): run the token command with a username, for example `patient-a1`. The sign-in server's settings file says which claims each username gets.
 - **In the web app:** the test sign-in server shows a simple login page. Type a username, for example `therapist-a`, and you get that user's token. This uses the same settings file.
+- **In the Android app:** the app cannot run our script, so it sends the same web request that the token command sends.
 
-To check when we build it (C3): that the settings file can put the user's ID into `sub`.
+**The token request** (the script and the Android app both send this):
+
+`POST http://localhost:8080/thoughtlog/token`, with the body sent as form fields (`application/x-www-form-urlencoded`):
+
+| Field | Value |
+| --- | --- |
+| `grant_type` | `client_credentials` |
+| `client_id` | `thoughtlog-dev` |
+| `client_secret` | `not-a-secret`. The field must be there, but the test server does not check its value. |
+| `subject` | **the username**, for example `patient-a1` |
+
+The answer is JSON. The token is in `access_token`, and `expires_in` is how many seconds it lasts.
+
+To check when we build it (C3): this request comes from reading the sign-in server's source code (version 8.0.1). We have not run it yet. We also check that the user's ID arrives in `sub`, both here and through the login page.
 
 **Example of what a token says inside** (made-up user):
 
@@ -133,6 +148,8 @@ The database has three users, each allowed to do different things. One script in
 
 - **Passwords are never in the repo.** They come from your own `.env` file (section 9).
 - The database's built-in admin user, `postgres`, is used only by the start-up script. No service or test ever connects as it.
+- **The script is plain SQL.** It needs nothing from Docker, so it also runs with `psql` on a PostgreSQL installed directly on Windows.
+- **The script does not set table permissions.** It creates the three users with their limits. What each user may do in each table is set by the migrations (`docs/data-model.md` section 5.3).
 - **The start-up script runs only on an empty database.** If you change the script, run reset so it runs again.
 
 ## 9. Settings (`.env`)
@@ -161,7 +178,8 @@ File storage is not used in task set 1, so its setting is named later.
 
 | Command | What it does |
 | --- | --- |
-| `./stack/stack.sh start` | starts everything and waits until all services are ready |
+| `./stack/stack.sh start` | starts everything except file storage, and waits until all services are ready |
+| `./stack/stack.sh start --with-blob` | the same, plus file storage |
 | `./stack/stack.sh stop` | stops everything; your data stays |
 | `./stack/stack.sh reset` | stops everything and **deletes all data**; the next start is empty |
 | `./stack/stack.sh token patient-a1` | prints a token for that test user |
@@ -169,12 +187,15 @@ File storage is not used in task set 1, so its setting is named later.
 ## 12. CI
 
 - **Stack check (new CI job `stack`):** runs when a pull request changes `stack/`. It starts the stack, waits until it is ready, gets a token, and logs in to the database as `app_role`. The summary job waits for it, like the other jobs.
-- **Dimple's web sign-in check:** in CI, the usual "service containers" start before the repo is downloaded, so they cannot read our settings file. Instead, after the download, her job starts only the `idp` service from our Compose file, then signs in as a test therapist.
+- **Dimple's web sign-in check:** in CI, the usual "service containers" start before the repo is downloaded, so they cannot read our settings file. Instead, after the download, the web job starts only the `idp` service from our Compose file, then signs in as a test therapist.
 - **Backend job:** runs our database-users script (section 8) with `psql`, so CI has the same three users as your laptop.
 
 ## 13. Windows and the Android emulator
 
-- **Windows:** use Docker Desktop with WSL 2, and keep the repo inside WSL (for example `~/code/thoughtlog`), because it is much faster there. Give Docker about 4 GB of memory (we will measure this in C3). Any other system with Docker also works.
+- **Windows:** use Docker Desktop with WSL 2, and keep the repo inside WSL (for example `~/code/thoughtlog`) if you can, because it is faster there.
+- **Repo on a Windows drive:** `stack.sh` should also work from there, using Git Bash and Docker Desktop. We test this in C3.
+- **Memory:** give Docker about 4 GB. In C3 we measure the full stack and also the smallest set (`db`, `idp`, `api`).
+- Any other system with Docker also works.
 - **Android emulator:** run `adb reverse tcp:8000 tcp:8000` and `adb reverse tcp:8080 tcp:8080`. Run them again every time the emulator restarts.
 - Only test (debug) builds of the app may use plain `http://localhost`. Real builds never can.
 
@@ -196,10 +217,10 @@ Written at milestone E (task E3): how to replace each local service with the rea
 
 ## Confirmations
 
-- [ ] Dimple: token claims, issuer, RS256, the database user names, the test therapists, and starting `idp` in her CI job.
+- [ ] Dimple: token claims, issuer, RS256, the database user names, the test therapists, and starting `idp` in the web CI job.
 - [ ] Sumukha: the test user IDs, the database user names and the settings match his seed command and migrations.
 - [ ] Chandan: getting tokens works from the Android emulator.
-- [ ] Sandesh: the choice of test sign-in server.
+- [ ] Sandesh: the choice of test sign-in server, and that file storage is off by default.
 - [ ] The walkthrough is held, and what we agree is written below.
 
 ## Agreed changes
