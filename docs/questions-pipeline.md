@@ -8,9 +8,9 @@ design doc it belongs to (docs/corpus-format.md or docs/local-stack.md).
 
 | # | Comes from | Question | What I will do unless told otherwise | Decide with | Status |
 |---|---|---|---|---|---|
-| 1 | B1 test data format | Should each fake-patient file be YAML or JSON? | YAML, because people write and review these by hand. I will still check them against a JSON Schema. | Sandesh, team | open |
-| 2 | B1 / spec FR-P-123 | Does an entry need a separate "date it is about" field, or is the written-at time enough? | Add an optional "entry_date". If missing, use the date from written_at. | Sandesh | open |
-| 3 | B1 | In the answer key, should a fact point to whole entries, or to exact sentences inside them? | Whole entries for now. Sentence numbers once the sentence cutter exists. | Sandesh | open |
+| 1 | B1 test data format | Should each fake-patient file be YAML or JSON? | YAML, because people write and review these by hand. I will still check them against a JSON Schema. | Sandesh, team | proposed in docs/corpus-format.md |
+| 2 | B1 / spec FR-P-123 | Does an entry need a separate "date it is about" field, or is the written-at time enough? | Add an optional "entry_date". If missing, use the date from written_at. | Sandesh | proposed in docs/corpus-format.md |
+| 3 | B1 | In the answer key, should a fact point to whole entries, or to exact sentences inside them? | Whole entries for now. Sentence numbers once the sentence cutter exists. | Sandesh | proposed in docs/corpus-format.md |
 | 4 | C1 / spec FR-B-12 | How do we count character positions: the Python way (code points) or the Android/JavaScript way (UTF-16)? They differ for emoji. | Python way. The apps convert. Chandan's character counter must count the same way. | Dimple, Chandan | open |
 | 5 | C1 | Does the backend clean up text (Unicode NFC) before saving it? | Backend does it. My sentence cutter never changes the text. | Dimple | open |
 | 6 | C1 | The spec says a sentence piece is at most 400 characters and at least 3, but marks these as "proposed". Can I treat them as fixed? | Yes. | Sandesh | open |
