@@ -258,7 +258,7 @@ Proposed agreement with Sriranjini, from her questions 4 and 5 in `docs/question
 
 - **Unit: Unicode code points** for `char_start`, `char_end`, `char_count` and the 10,000-character limit (FR-P-11; 20,000 for confirmed photo and voice text). `char_start` is included and `char_end` is excluded.
 - **Normalisation: the backend normalises to NFC when it saves.** `body_text` is the normalised text. The segmenter never changes text. Offsets and hashes refer to the normalised text (hashes over its UTF-8 bytes).
-- The server counts after normalisation and its count decides. The app counts code points before normalisation, so the two differ only when normalisation shortens the text.
+- The server counts after normalisation and its count decides. The app counts code points before normalisation, so the two can differ. Normalisation can make text shorter or longer (Sriranjini's correction, see Q17 in section 7).
 - Chandan's app still counts UTF-16 units. He plans to switch in task D3.
 
 ### 4.7 The hash the patient reviews, and what the therapist sees
@@ -469,10 +469,23 @@ Sumukha's answers to the questions that are his, sent to Dimple in chat on 7 Dec
 | --- | --- | --- |
 | Q2 (revision key) | Agrees with option (a): `entry_body` gets `revision` and `entry` gets `current_revision`. | Agrees, to confirm |
 | Q3 (retired spans) | Prefers no `retired_at` column. A span is retired when its revision is below `entry.current_revision`, so spans are never updated. Keeping `retired_at` with a column-level update privilege also works for him. | Open, decide at the walkthrough |
-| Q7 (reviewed hash) | Agrees with option (a): compute the hash from the therapist-visible content at preview and share time, and store it only in `consent_record`. Wants Sriranjini to confirm the RFC 8785 canonical JSON approach. | Agrees, waiting for Sriranjini |
+| Q7 (reviewed hash) | Agrees with option (a): compute the hash from the therapist-visible content at preview and share time, and store it only in `consent_record`. Wants Sriranjini to confirm the RFC 8785 canonical JSON approach. | Agrees; Sriranjini agrees too (below), to confirm |
 | Q8 (removal cause) | Agrees with option (a): add `removal_cause` (null, `patient`, `source_changed`) to `claim_review`. | Agrees, to confirm |
 | Q16 (idempotency) | Agrees: HMAC-SHA-256 with a key ID for the request hash, and delete idempotency rows older than 24 hours. | Agrees, to confirm |
 | Q18 (status and date) | Wants the allowed `entry.status` moves written as a table in this design and enforced in code. For `entry_date`, the app always sends it, with no server default. | Open, decide at the walkthrough |
+
+Sriranjini's and Chandan's answers, posted on pull request 18 on 13 December 2026. Also positions, not decisions.
+
+| Question | Position | Who | Status |
+| --- | --- | --- | --- |
+| Q7 (reviewed hash) | Agrees with option (a): RFC 8785 canonical JSON, SHA-256 over its UTF-8 bytes, hash stored only in `consent_record`. | Sriranjini | Agrees, to confirm |
+| Q11 (dropped claims) | Agrees with option (b). The evaluation harness (D5) runs offline and never reads the database. Its reports list dropped claims by ID and type, not their text. | Sriranjini | Agrees, to confirm |
+| Q13 (segmenting private entries) | No preference: the segmenter works either way. | Sriranjini | Open, Sandesh and Sumukha decide |
+| Q15 (database roles) | Agrees with `owner_role`, `app_role` and `worker_role`, as in `docs/local-stack.md`. Erasure is Sandesh's call. | Sriranjini | Names agree; erasure open |
+| Q17 (offsets and normalisation) | Agrees: code points, NFC in the backend, the segmenter never changes text. Correction: NFC can also make text longer (for example Devanagari U+0958 becomes 2 code points), so an entry near the limit could pass in the app and fail on the server. Options: the app normalises before counting, the server checks before normalising, or a small margin. | Sriranjini | Open |
+| Q17 (offsets and normalisation) | Prefers the first option: the app normalises to NFC before it counts and before it saves, so both count the same text. Android has this built in for minSdk 26. The server's count still decides. He would do it in task D3. | Chandan | Open, Dimple and Sriranjini decide |
+
+Sriranjini's confirmation box below stays unticked: she confirmed the roles and token claims (pull request 27), and will check the span and packet tables after her task B1.
 
 ### Agreed at the walkthrough
 
