@@ -40,7 +40,7 @@ Gate: confirm with Sandesh that the repo, CI and rules for main are in place.
 | Box | Status | Notes |
 | --- | --- | --- |
 | Lint, type check and tests run in CI on every pull request touching `backend/` | Done | |
-| `backend/README.md` explains install, run and test, and Sumukha followed it | Unverified | README is written. Sumukha has to confirm. |
+| `backend/README.md` explains install, run and test, and Sumukha followed it | Done | Sumukha confirmed in chat on 10 Dec: followed it from a fresh clone, it worked, tests passed. |
 | Choice of sync or async SQLAlchemy and the reason written down | Done | Synchronous. |
 | One dependency tool with a committed lock file | Done | uv, with `uv.lock`. |
 
