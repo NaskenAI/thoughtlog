@@ -58,14 +58,14 @@ Gate: walkthroughs of the repository, CI, web app, design tokens, data model and
 | --- | --- | --- |
 | `docs/platform.md` and `web/README.md` written | Done | Merged. |
 | Walkthrough held and agreed changes written into both files | Open | |
-| Token claim shape and seeded therapist list agreed with Sriranjini and Sumukha | Open | Proposed in `docs/local-stack.md` on PR 27, not merged. |
+| Token claim shape and seeded therapist list agreed with Sriranjini and Sumukha | Open | You confirmed the claims in your approval of PR 27 (not merged). Open: Sumukha's check. |
 
 ### B2. Design tokens proposal
 
 | Box | Status | Notes |
 | --- | --- | --- |
 | `design/tokens.json` written, contrast pairings checked | Done | Proposal 1 is merged. Confirmation checklist is in `design/README.md`. |
-| Chandan confirmed names and values work for Compose | Open | Android question 5 asks about the file path and names. |
+| Chandan confirmed names and values work for Compose | Done | Confirmed by Chandan on PR 19, 7 Dec (ticked in `design/README.md`). |
 | Proposal reviewed at milestone B | Open | |
 
 ### B3. Backend module interfaces
@@ -84,18 +84,18 @@ Gate: walkthroughs of the repository, CI, web app, design tokens, data model and
 | Sriranjini confirmed spans, packets and packet versions cover the corpus and pipeline, and the stack creates the three roles and the expected token claims | Open | Depends on PR 27 (stack) and PR 31 (corpus). |
 | Sumukha confirmed it is complete enough to write migrations from | Open | |
 | Shrinivas confirmed it covers spans and revisions | Open | Shrinivas has no tasks owned yet (pipeline question 16). |
-| Unit for text offsets and the 10,000-character limit agreed with Sriranjini | Open | Dimple to decide: code points or UTF-16. Also whether text is Unicode-normalised (NFC) on save. Android question 2 and pipeline questions 4 and 5 wait on it. |
+| Unit for text offsets and the 10,000-character limit agreed with Sriranjini | Open | Code points and NFC on save are agreed (data model section 7). Open: your yes to the app normalising before it counts (#18). |
 
 ## Open pull requests that affect these boxes
 
 | PR | Affects | State |
 | --- | --- | --- |
-| 27: local stack design | B1, B4 | Approved. Two review threads from Chandan not resolved. |
+| 27: local stack design | B1, B4 | Approved by you. Still needs Sandesh (sign-in server) and Sumukha's checks. Two review threads from Chandan not resolved. |
 | 29: Android navigation shell | Milestone C | Comment only, no approval. |
 | 31: corpus format | B4 | No reviews yet. |
 
 ## Decisions waiting on someone
 
-- **Dimple:** the character unit and NFC (above). Also the login token fields and operator clinic field (pipeline 7, 8), the fake sign-in server (pipeline 11), RFC 8785 hashing (pipeline 14), and the shared test users and ports (pipeline 9, 10).
+- **Dimple:** yes to the app normalising before it counts (#18). Also the fake sign-in server (pipeline 11), RFC 8785 hashing (pipeline 14), and the shared test users and ports (pipeline 9, 10).
 - **Sandesh:** the CI and web questions 2, 5, 6, 7 and 8, the pipeline questions about test data and the scorecard, and who owns Shrinivas's tasks (pipeline 16).
 - **Chandan:** Android questions 1, 3, 5, 6, 8, 10 and 13 (each has a proposed default).
