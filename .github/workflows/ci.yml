@@ -29,7 +29,7 @@ jobs:
           # The backend filter also needs the segmenter package path, once
           # that package exists.
           filters: |
-            backend: ['backend/**']
+            backend: ['backend/**', pipeline/segmenter/**]
             pipeline: ['pipeline/**', 'corpus/**']
             android: ['android/**', 'design/**']
             web: ['web/**', 'design/**']
