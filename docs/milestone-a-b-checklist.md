@@ -25,7 +25,7 @@ Gate: confirm with Sandesh that the repo, CI and rules for main are in place.
 | Web job | Open | Placeholder (`echo`). Real job comes with web task C1. |
 | Stack job | Open | Placeholder (`echo`). Comes with Sriranjini's stack in milestone C. |
 | Backend job creates the three database roles from the stack's role script | Open | Comment in `ci.yml` says it waits for the stack's script. |
-| A test commit with a fake secret is caught by secret scanning | Unverified | `.gitleaks.toml` exists. No record of the test run. |
+| A test commit with a fake secret is caught by secret scanning | Done | Tested on 16 Dec with PR 33 (closed unmerged): secret-scan failed with "leaks found: 1". |
 | Typical run time of each job is noted in the README | Done | Table in the README. Stack and web rows are placeholders. |
 
 ### A4. Rules for main
