@@ -83,7 +83,7 @@ Gate: walkthroughs of the repository, CI, web app, design tokens, data model and
 | Walkthrough held with Sandesh and the team; agreed changes written in | Open | |
 | Sriranjini confirmed spans, packets and packet versions cover the corpus and pipeline, and the stack creates the three roles and the expected token claims | Open | Depends on PR 27 (stack) and PR 31 (corpus). |
 | Sumukha confirmed it is complete enough to write migrations from | Open | |
-| Shrinivas confirmed it covers spans and revisions | Open | Shrinivas has no tasks owned yet (pipeline question 16). |
+| Shrinivas confirmed it covers spans and revisions | Open | Shrinivas is not here, and his tasks have no owner (pipeline question 16). Sandesh to decide who confirms. |
 | Unit for text offsets and the 10,000-character limit agreed with Sriranjini | Open | Code points and NFC on save are agreed (data model section 7). Open: your yes to the app normalising before it counts (#18). |
 
 ## Open pull requests that affect these boxes
@@ -97,5 +97,5 @@ Gate: walkthroughs of the repository, CI, web app, design tokens, data model and
 ## Decisions waiting on someone
 
 - **Dimple:** yes to the app normalising before it counts (#18). Also the fake sign-in server (pipeline 11), RFC 8785 hashing (pipeline 14), and the shared test users and ports (pipeline 9, 10).
-- **Sandesh:** the CI and web questions 2, 5, 6, 7 and 8, the pipeline questions about test data and the scorecard, and who owns Shrinivas's tasks (pipeline 16).
+- **Sandesh:** the CI and web questions 2, 5, 6, 7 and 8, the pipeline questions about test data and the scorecard, who owns Shrinivas's tasks (pipeline 16), and who confirms the spans and revisions part of the data model in his place.
 - **Chandan:** Android questions 1, 3, 5, 6, 8, 10 and 13 (each has a proposed default).
