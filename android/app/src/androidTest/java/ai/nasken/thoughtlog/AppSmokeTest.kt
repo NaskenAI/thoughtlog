@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Runs on the emulator. Lock and storage instrumentation tests come with milestones C and D. */
+/** Runs on the emulator. Lock and storage instrumentation tests come with tasks D1 and D2. */
 @RunWith(AndroidJUnit4::class)
 class AppSmokeTest {
     @Test
