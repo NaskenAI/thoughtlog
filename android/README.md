@@ -106,7 +106,8 @@ repository package so storage and API code can both use it.
 
 This is the proposal for the milestone B walkthrough with Sandesh and the team.
 **Today** is what the skeleton does now. **Proposed** is a rule for a later task, named in
-brackets, for example "(C2)". Every proposal is open: the milestone B walkthrough decides.
+brackets, for example "(C2)". The walkthrough was held on 14 December 2026: what was agreed,
+and what is still open, is under "Agreed at the walkthrough".
 
 ### 1. Layers and data flow
 
@@ -150,13 +151,11 @@ Worked example, today's code: the patient taps Save.
 | Storage | in memory, gone when the app closes | Room in the app's private storage (D2) |
 | Network | none | generated client (C4), real calls (D5) |
 
-- Open (D2), for Sandesh (storage): two documents disagree. Spec section 7 says the Room
-  database is encrypted with SQLCipher, the key wrapped by an Android Keystore key. The
-  Android task document says no app-level encryption in this version (decision D24, which is
-  not in the spec's decisions register): Android's own storage encryption (on phones with a
-  screen lock) and the app sandbox are relied on, and storage stays behind the repository
-  interfaces so SQLCipher can be added later. Until this is decided (point 13), the plan is
-  Room in private storage.
+- Decided (D2, storage): no app-level encryption in this version, as the Android task document
+  says (decision D24). Android's own storage encryption (on phones with a screen lock) and the
+  app sandbox are relied on. Storage stays behind the repository interfaces, so the SQLCipher
+  database of spec section 7 can be added later without touching screens. The plan is Room in
+  private storage (point 13, agreed at the walkthrough).
 
 ### 2. UI state and one-off events
 
@@ -216,9 +215,9 @@ fun onMessageShown() {
   (question 1 in `../docs/questions-android.md`).
 - Proposed (C2, D3): system back goes up one level. Leaving Write with unsaved text asks first
   ("Discard this entry?").
-- Proposed (D1), for Sandesh (lock): the lock is not a destination. An app-level lock state in
-  `security/` decides whether the lock screen covers the app. After unlock the patient is where
-  they were. Today the lock is a plain step in the `NavHost` (placeholder).
+- Agreed (D1, lock): the lock is not a destination. An app-level lock state in `security/`
+  decides whether the lock screen covers the app. After unlock the patient is where they were.
+  Today the lock is a plain step in the `NavHost` (placeholder).
 - No deep links in this task set. The design doc opens them only after unlock.
 
 ```kotlin
@@ -298,8 +297,8 @@ fake is a small hand-written stand-in for a real class.
 - Proposed (C4, D5): the wrapper is tested against a mock web server; the idempotency key must
   be the same on a retry. Proposed (C2, C3): screens are found by test tags.
 - Proposed (D1): the lock tests use a fake clock; the PIN exists only as a salted hash.
-- Open (D2): if point 13 is decided for SQLCipher, the Room tests also check that the database
-  file cannot be read without the key.
+- Decided (D2): no app-level encryption in this version (point 13), so the Room tests have no
+  check of an encrypted database file.
 - Proposed (C2, C3): accessibility checks are switched on in Compose UI tests
   (`enableAccessibilityChecks()`). They need API 34 or newer, so the API 36 emulator. The
   manual TalkBack and 200% font pass stays.
@@ -312,6 +311,8 @@ fake is a small hand-written stand-in for a real class.
 - Proposed (C1): screenshot tests for the 200% font checks. The tool is chosen at C1.
 
 ### To decide at the walkthrough
+
+These were the open points before the walkthrough. The answers are in the next section.
 
 1. Navigation Compose with type-safe routes, or Navigation 3?
 2. One-off events as state (a message field and `onMessageShown()`): yes or no?
@@ -335,7 +336,27 @@ fake is a small hand-written stand-in for a real class.
 
 ### Agreed at the walkthrough
 
-Not held yet. Agreed changes are recorded here.
+Held on 14 December 2026 in the team meeting, with Sandesh and the team. These are the answers
+as I noted them, by the numbers of the list above. Sandesh gave them.
+
+1. Navigation Compose with type-safe routes. Navigation 3 is not used in this task set.
+2. Yes: a one-off event is state (a message field and `onMessageShown()`).
+3. Yes: the typed text lives in a `TextFieldState` held by the ViewModel (from D3).
+4. Yes: the lock is an overlay above the app, not a destination (D1).
+5. Yes: `DataResult` and `DataError` for everything that can fail.
+6. Yes: the OpenAPI Generator plugin, with one hand-written wrapper per area (C4).
+7. Open. Where the OpenAPI document lives is settled with Sumukha and Dimple before C4.
+8. Yes: emulator tests run locally, and CI runs the four checks.
+9. Yes: the selected tab and each tab's scroll position survive tab switches and rotation.
+   The navigation shell (C2) is built this way.
+10. Open. The screenshot-test tool is chosen in C1.
+11. Open. The wording for failures that design doc section 13 does not cover is still needed.
+12. This README is the place for the Android structure, as task B1 says. `docs/` can link to it.
+13. No app-level encryption in this version, as the task document says (decision D24): Room in
+    the app's private storage, behind the repository interfaces.
+
+Also agreed: compileSdk 37 with targetSdk 36 and minSdk 26 stays (row 12 of
+`../docs/questions-android.md`).
 
 ## Accessibility from the start (design doc section 15)
 
