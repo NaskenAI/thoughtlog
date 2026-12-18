@@ -107,6 +107,20 @@ class NavigationShellTest {
     }
 
     @Test
+    fun helpShowsTheCrisisContacts() {
+        enterMainArea()
+
+        helpIcon().performClick()
+
+        screen(TestTags.HELP_SCREEN).assertIsDisplayed()
+        // Typed here from design doc section 11 on purpose: the test fails when the heading
+        // or a number in strings.xml drifts.
+        composeRule.onNodeWithText("Need to talk to someone now?").assertIsDisplayed()
+        composeRule.onNodeWithText("Tele-MANAS 14416 (free, 24 hours)").assertIsDisplayed()
+        composeRule.onNodeWithText("Emergency 112").assertIsDisplayed()
+    }
+
+    @Test
     fun backOnSummariesOrMeGoesToJournal() {
         enterMainArea()
 
