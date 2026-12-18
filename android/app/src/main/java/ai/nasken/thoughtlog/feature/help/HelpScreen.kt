@@ -74,6 +74,10 @@ fun HelpScreen(
                 text = stringResource(R.string.help_emergency),
                 style = MaterialTheme.typography.titleLarge,
             )
+            Text(
+                text = stringResource(R.string.help_tell_therapist),
+                style = MaterialTheme.typography.bodyLarge,
+            )
         }
     }
 }

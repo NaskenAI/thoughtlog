@@ -113,11 +113,16 @@ class NavigationShellTest {
         helpIcon().performClick()
 
         screen(TestTags.HELP_SCREEN).assertIsDisplayed()
-        // Typed here from design doc section 11 on purpose: the test fails when the heading
-        // or a number in strings.xml drifts.
+        // Typed here from design doc section 11 on purpose: the test fails when the heading,
+        // a number or the closing line in strings.xml drifts.
         composeRule.onNodeWithText("Need to talk to someone now?").assertIsDisplayed()
         composeRule.onNodeWithText("Tele-MANAS 14416 (free, 24 hours)").assertIsDisplayed()
         composeRule.onNodeWithText("Emergency 112").assertIsDisplayed()
+        composeRule
+            .onNodeWithText(
+                "You can also tell your therapist at your next session or call your clinic.",
+            )
+            .assertIsDisplayed()
     }
 
     @Test

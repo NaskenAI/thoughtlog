@@ -55,4 +55,5 @@
     <string name="help_not_monitored">ThoughtLog is not monitored, so we won\'t see what you write.</string>
     <string name="help_tele_manas">Tele-MANAS 14416 (free, 24 hours)</string>
     <string name="help_emergency">Emergency 112</string>
+    <string name="help_tell_therapist">You can also tell your therapist at your next session or call your clinic.</string>
 </resources>
