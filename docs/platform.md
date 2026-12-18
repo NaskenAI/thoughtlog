@@ -40,7 +40,7 @@ One workflow, `.github/workflows/ci.yml`, runs on every pull request. It runs on
 | `backend` | `backend/**`, `pipeline/segmenter/**` | Starts a `postgres:16.16` service, installs from the lock file with uv, then lint, type check and tests. | A step that runs the stack's role script with `psql`. |
 | `pipeline` | `pipeline/**`, `corpus/**` | Lint, type check and tests, using uv and the lock file. | Corpus validator and evaluation command. |
 | `android` | `android/**`, `design/**` | Debug build, unit tests, lint and ktlint, with a Gradle cache (pull request 24). | |
-| `web` | `web/**`, `design/**` | Placeholder. | Install from the lock file, lint, type check, tests, production build, with an npm cache (task C1). |
+| `web` | `web/**`, `design/**` | Installs from the lock file with npm, using the Node version in `web/.nvmrc` and an npm cache, then the format check, lint, type check, tests and production build (task C1). | Generated API types (C2), the sign-in check (D5). |
 | `stack` | `stack/**` | Placeholder. | Sriranjini's smoke test. |
 | `summary` | always | Passes unless a job it waits for failed or was cancelled. Skipped jobs count as a pass. | |
 
@@ -96,7 +96,6 @@ A squash merge puts one new commit on `main`, not the branch's commits. A pull r
 | Work | Task | Waiting on |
 |---|---|---|
 | Role script step in the backend job | A3 | Sriranjini's script in `stack/` |
-| Web job | C1 | The web project |
 | Contract drift check | C3 | Sumukha's regeneration command |
 | Design tokens: schema and contrast check | C4 | The tokens file agreed (`design/README.md`) |
 | Web sign-in check | D5 | The mock identity provider configuration |

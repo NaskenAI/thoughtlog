@@ -2,7 +2,7 @@
 
 The ThoughtLog therapist web app. Owner: Dimple.
 
-**Status: planned, nothing built yet.** The project is set up in task C1. This file is the structure proposal for the milestone B walkthrough (task B1), and it will be replaced with install, run and test steps when the project exists. Sources: spec section 8, design doc sections 12 to 15, and the task set 1 tasks C1 and D1 to D5.
+**Status: the project is set up (task C1), and every page is a placeholder.** The commands are under "Commands". The rest of this file is the structure proposal for the milestone B walkthrough (task B1); the pages, sign-in and data access are built in tasks D1 to D5. Sources: spec section 8, design doc sections 12 to 15, and the task set 1 tasks C1 and D1 to D5.
 
 The app shows a signed-in therapist what their patients chose to share: approved summaries with the patient's own words beneath each statement. It keeps nothing on the device.
 
@@ -10,9 +10,10 @@ The app shows a signed-in therapist what their patients chose to share: approved
 
 - React with TypeScript in strict mode, built with Vite.
 - ESLint with the TypeScript, React Hooks and jsx-a11y rule sets, Prettier, Vitest with Testing Library.
-- A router, and a query cache held in memory for server state (TanStack Query is the common choice the task document names; to confirm).
+- A router, and a query cache held in memory for server state. Built in C1 with React Router and TanStack Query; both are still to confirm (open point 3).
+- ESLint stays on version 9 for now: `eslint-plugin-jsx-a11y`, which the task document requires, does not support ESLint 10 yet. npm reports ESLint 9 as no longer supported, so move to 10 when the plugin allows it.
 - Playwright for the sign-in check in CI (task D5).
-- The Node version is pinned (an `.nvmrc`) and the lock file is committed.
+- The Node version is pinned in `.nvmrc` (26.15.0) and the lock file (`package-lock.json`) is committed.
 - Browsers: the current and previous major versions of Chrome, Edge, Firefox and Safari. The layout works from 768 px wide.
 
 ## Routes
@@ -53,6 +54,7 @@ One sign-in interface with two adapters behind it.
 - **Tokens and sign-in state live in memory only.** Many OpenID Connect libraries keep state in `sessionStorage` by default, so the library is configured with an in-memory store.
 - **Nothing is written to `localStorage`, `sessionStorage` or IndexedDB.** An ESLint rule (`no-restricted-globals` and `no-restricted-properties`) fails the build on any use. A test spies on every browser storage API during sign-in, use and sign-out and finds no writes, and the end-to-end check confirms nothing was written.
 - Sign-out clears everything held in memory.
+- React Router contains code that saves view-transition state in `sessionStorage`. It runs only when a navigation uses a view transition, so the app does not use view transitions. A test moves between pages and checks that nothing was written.
 
 ## Generated API types
 
@@ -74,7 +76,21 @@ The types and client are generated from Sumukha's draft OpenAPI document as part
 
 ## Commands
 
-Not available yet. They arrive with task C1: install from the lock file, lint, type check, test and build. CI runs the same commands.
+Run these in `web/`. You need the Node version in `.nvmrc`; with nvm, `nvm use` selects it.
+
+| Command | What it does |
+| --- | --- |
+| `npm ci` | Installs exactly what the lock file lists. |
+| `npm run dev` | Starts the app at http://localhost:5173, reloading on changes. |
+| `npm run format:check` | Checks the formatting with Prettier. `npm run format` fixes it. |
+| `npm run lint` | Runs ESLint. Any use of browser storage is an error. |
+| `npm run typecheck` | Runs the TypeScript compiler in strict mode. |
+| `npm test` | Runs the tests once with Vitest. `npm run test:watch` reruns them on changes. |
+| `npm run build` | Runs lint, the type check and the production build into `dist/`. |
+
+The `web` job in CI runs `npm ci`, then the format check, lint, type check, tests and build.
+
+To see the storage rule work, add `localStorage.setItem('probe', 'x')` to any file in `src/` and run `npm run build`: it fails at the lint step. `src/test/storageRule.test.ts` checks the same rule on every test run.
 
 ## Not in this task set
 
@@ -84,7 +100,7 @@ Therapist API endpoints, saving feedback or statement flags to a server, the inv
 
 1. **The identity shape and the token claims.** To agree with Sriranjini and Sumukha, so the development adapter behaves like the real one. Proposed shape: user ID, role, clinic ID and display name. The claim names and the exact issuer string come from the local stack design (Sriranjini's question 7).
 2. **The seeded therapist list.** The development adapter mimics it. Sriranjini proposes two clinics, each with one therapist and two patients, and one operator, with fixed IDs (her question 9).
-3. **The router and the query library.** The task document names TanStack Query as an example and no router.
+3. **The router and the query library.** The task document names TanStack Query as an example and no router. C1 uses React Router and TanStack Query; say so at the walkthrough if another choice is wanted.
 4. **IDs in the paths.** The proposed routes carry opaque patient and share IDs, and the rules say no patient data in URLs. Are opaque IDs acceptable? The alternative is to keep the selection in memory and use fixed paths.
 5. **The build-time flag name** for the development adapter, and the marker string for the production-bundle check.
 

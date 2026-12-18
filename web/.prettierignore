@@ -1,0 +1,5 @@
+dist
+coverage
+package-lock.json
+# The README keeps the hand-written table layout of the other READMEs.
+*.md
