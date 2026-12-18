@@ -43,7 +43,16 @@
     <string name="me_title">Me</string>
     <string name="me_empty">Your settings will be here.</string>
 
-    <!-- Help: placeholder; the safety help screen is not in task set 1 (docs/questions-android.md, row 15) -->
+    <!--
+      Help: the crisis contacts of design doc section 11, word for word, kept inside the app so
+      they show without a network. The call buttons, the clinic's own number and content from
+      the server belong to the safety help screen, which is not in task set 1
+      (docs/questions-android.md, row 15).
+    -->
     <string name="help_title">Help</string>
-    <string name="help_placeholder">Help is not ready in this version.</string>
+    <string name="help_heading">Need to talk to someone now?</string>
+    <string name="help_contact_now">If you are in danger or thinking about harming yourself, please contact someone now.</string>
+    <string name="help_not_monitored">ThoughtLog is not monitored, so we won\'t see what you write.</string>
+    <string name="help_tele_manas">Tele-MANAS 14416 (free, 24 hours)</string>
+    <string name="help_emergency">Emergency 112</string>
 </resources>
