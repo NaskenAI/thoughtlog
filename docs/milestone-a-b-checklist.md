@@ -1,6 +1,6 @@
 # Milestone A and B checklist
 
-Status of every "done when" box in the task set (Therapist Web App, CI and Backend Foundations), checked against `main` on 16 December 2026.
+Status of every "done when" box in the task set (Therapist Web App, CI and Backend Foundations), checked against `main` on 16 December 2026. The placeholder pull request box, the rules for main, the milestone A gate line and the open pull request table were checked again on 18 December 2026.
 
 Legend: **Done** is visible in the repo. **Open** is not done. **Unverified** cannot be seen from the repo and needs a person to confirm.
 
@@ -12,7 +12,7 @@ Gate: confirm with Sandesh that the repo, CI and rules for main are in place.
 
 | Box | Status | Notes |
 | --- | --- | --- |
-| All five people cloned the repo and merged a placeholder pull request in their own folder | Unverified | Each folder has a README. Confirm with each person. |
+| All five people cloned the repo and merged a placeholder pull request in their own folder | Open | From the merged pull requests on 18 Dec: Dimple (PR 2 and others), Chandan (`android/`, PR 16) and Sriranjini (`pipeline/`, PR 17) are done. Sumukha merged PR 8, which is in `docs/`, not `backend/`. Shrinivas has no merged pull request and is not here. Sandesh to decide whether Sumukha's `docs/` pull request counts and what to do about Shrinivas. |
 | Folders, README, `.gitignore`, `.editorconfig`, `.gitattributes`, `CODEOWNERS`, PR template, issue templates | Done | All present. |
 | Running question list in `docs/questions-ci-web.md` | Done | Items 2, 4, 5, 6, 7 and 8 are still open. |
 
@@ -33,7 +33,7 @@ Gate: confirm with Sandesh that the repo, CI and rules for main are in place.
 | Box | Status | Notes |
 | --- | --- | --- |
 | Rules are in the README | Done | |
-| A direct push to main is rejected (ruleset) or flagged (guard workflow) | Done, free-plan version | `guard-main.yml` exists. No ruleset yet, so pushes are flagged, not rejected. Ask Sandesh whether the plan allows a ruleset. |
+| A direct push to main is rejected (ruleset) or flagged (guard workflow) | Done, flagged only | `guard-main.yml` exists. No ruleset yet, so pushes are flagged, not rejected. The repository is public, so the free plan allows a ruleset. It needs a repository admin: ask Sandesh to create one that requires the summary check. |
 
 ### A5. Backend project skeleton
 
@@ -46,7 +46,7 @@ Gate: confirm with Sandesh that the repo, CI and rules for main are in place.
 
 ### Milestone A gate
 
-- [ ] Walk Sandesh through A1 to A5 and get his confirmation. Bring: the two open CI placeholders, the missing ruleset, and the unverified boxes above.
+- [ ] Walk Sandesh through A1 to A5 and get his confirmation. Bring: the two CI placeholders and the database roles step (all three come with milestone C), the missing ruleset, and the placeholder pull requests of Sumukha and Shrinivas.
 
 ## Milestone B: design walkthroughs
 
@@ -91,8 +91,9 @@ Gate: walkthroughs of the repository, CI, web app, design tokens, data model and
 | PR | Affects | State |
 | --- | --- | --- |
 | 27: local stack design | B1, B4 | Approved by you. Still needs Sandesh (sign-in server) and Sumukha's checks. Two review threads from Chandan not resolved. |
-| 29: Android navigation shell | Milestone C | Comment only, no approval. |
-| 31: corpus format | B4 | No reviews yet. |
+| 29: Android navigation shell | Milestone C | Approved by you on 18 Dec. Still needs Sandesh. |
+| 31: corpus format | B4 | Sandesh answered the five questions on 16 Dec and asked for changes. Sriranjini is updating it. No reviews yet. |
+| 34: Android walkthrough decisions | Milestone B | Approved by you on 18 Dec. Sandesh to confirm points 4 and 13. Point 7 (where the OpenAPI document lives) is open with Sumukha and you. |
 
 ## Decisions waiting on someone
 
