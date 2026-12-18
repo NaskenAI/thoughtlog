@@ -1,19 +1,21 @@
 # ThoughtLog - patient Android app
 
-Skeleton for Task Set 1, milestone A: the project structure, one sample screen flow and
-the quality checks. Everything here is synthetic; no real patient data, no secrets.
+Task Set 1 so far: the project skeleton (milestone A) and the navigation shell (task C2).
+Everything here is synthetic; no real patient data, no secrets.
 
 ## What is in here
 
 - Single-activity app, Jetpack Compose + Material 3, MVVM with `StateFlow`, Hilt for DI.
-- Flow: Onboarding -> Lock -> Journal (Onboarding and Lock are placeholders until milestone C).
+- Flow: Onboarding -> Lock -> the three tabs Journal, Summaries and Me. Help opens from the top
+  app bar of every tab. Onboarding and Lock are placeholders (tasks C3 and D1); Summaries and Me
+  show their empty states.
 - Journal: type an entry (10,000 character cap), save, delete. Entries live in memory only.
 - Security already on: `FLAG_SECURE` on the window, `allowBackup=false`, backup and
   data-extraction rules that exclude everything.
 - Quality gates: `lint.xml` makes four accessibility checks and two hard-coded-text checks fail the
   build (they look at XML layouts and View code; Compose screens are checked by hand, see below),
-  ktlint runs from Gradle, ViewModel unit tests run on the JVM, two instrumented tests run on the
-  emulator (a smoke test and the journal flow).
+  ktlint runs from Gradle, ViewModel unit tests run on the JVM, 11 instrumented tests run on the
+  emulator (a smoke test, the journal flow and nine navigation tests).
 - How the parts fit together and the accessibility plan: the two sections after "Package map".
 
 ## What you need
@@ -38,7 +40,9 @@ the quality checks. Everything here is synthetic; no real patient data, no secre
 | Hilt | 2.60.1 | AGP 9 support since 2.59 |
 | androidx.hilt navigation-compose | 1.4.0 | needs compileSdk 37 |
 | Compose BOM | 2026.02.01 | Studio template; resolves to Compose UI 1.10.5, Material 3 1.4.0 |
-| Navigation Compose | 2.10.2 | string routes for now |
+| Navigation Compose | 2.10.2 | type-safe routes (`@Serializable` objects) |
+| Kotlin serialization plugin | 2.2.10 | the Kotlin version; needed for the typed routes |
+| kotlinx-serialization-core | 1.7.3 | the version Navigation 2.10.2 already resolves |
 | Lifecycle | 2.11.0 | |
 | ktlint CLI | 1.8.0 | `android_studio` code style (see `.editorconfig`) |
 | minSdk / targetSdk / compileSdk | 26 / 36 / 37 | task doc says compileSdk 36, see below |
@@ -86,11 +90,15 @@ ai.nasken.thoughtlog
   ThoughtLogApp          @HiltAndroidApp
   MainActivity           @AndroidEntryPoint, FLAG_SECURE, hosts the NavHost
   ui/theme               Material 3 theme (Studio template; tokens.json comes in C1)
-  ui/components          shared widgets (PrimaryButton: 48 dp minimum)
-  ui/navigation          Routes + ThoughtLogNavHost
+  ui/components          shared widgets: PrimaryButton (48 dp minimum), ThoughtLogTopAppBar,
+                         ThoughtLogBottomBar, EmptyState
+  ui/navigation          Routes (typed), TopLevelTab, ThoughtLogNavHost, TestTags
   feature/onboarding     placeholder screen
   feature/lock           placeholder screen
   feature/journal        JournalViewModel (+ JournalUiState), JournalScreen
+  feature/summaries      SummariesScreen (empty state)
+  feature/me             MeScreen (placeholder sentence)
+  feature/help           HelpScreen (crisis contacts as fixed text)
   data/model             JournalEntry
   data/repository        EntryRepository (interface), InMemoryEntryRepository
   data/local             InMemoryEntryStore (milestone D replaces it with private storage)
@@ -196,25 +204,29 @@ fun onMessageShown() {
 
 ### 3. Navigation
 
-- Today: one `NavHost` (Navigation Compose 2.10.2) in `ThoughtLogNavHost`, three string routes
-  in `Routes` (onboarding, lock, journal). Each step replaces the one before, so Back leaves
-  the app.
-- Proposed (C2): Navigation Compose with type-safe routes, as the task doc names it. A route is
-  a `@Serializable` object or data class, so a wrong argument fails at compile time. It needs
-  the Kotlin serialization plugin, which the API client (C4) needs anyway.
+- Today (since C2): one `NavHost` (Navigation Compose 2.10.2) in `ThoughtLogNavHost` with
+  type-safe routes, nine `@Serializable` objects in `Routes`. After Onboarding and Lock comes
+  the main area with a bottom bar (Journal, Summaries, Me); each tab is a nested graph. Help
+  opens from the top app bar of every tab and has no bottom bar. Back on Help returns to its
+  tab, Back on Summaries or Me goes to Journal, Back on Journal leaves the app.
+- Agreed (point 1) and built in C2: Navigation Compose with type-safe routes, as the task doc
+  names it. A route is a `@Serializable` object or data class, so a wrong argument fails at
+  compile time. It needs the Kotlin serialization plugin, which the API client (C4) needs
+  anyway.
 - The alternative: Navigation 3, Google's newer and separate library (stable since November
   2025). For it: the idea is simple (the back stack, the list of open screens, is a plain
   list). Against it for this task set: tabs with their own back stacks and ViewModel scoping
   need extra code, and it adds new libraries. Screens only get callbacks (`onContinue`,
   `onUnlocked`) and never see the navigator, so a later move is a contained change.
-- Proposed graph: Onboarding (6 steps, C3) -> Main with a bottom bar: Journal, Summaries, Me
-  (C2). Help from the top app bar on every tab (C2). Write and Entry detail inside the Journal
-  tab (D3, D4).
-- Proposed (C2): each tab is a nested graph. Switching tabs saves and restores the tab's state,
-  so the selected tab and each tab's scroll position survive tab switches and rotation
-  (question 1 in `../docs/questions-android.md`).
-- Proposed (C2, D3): system back goes up one level. Leaving Write with unsaved text asks first
-  ("Discard this entry?").
+- Graph: Onboarding (6 steps, C3) -> Main with a bottom bar: Journal, Summaries, Me (built in
+  C2). Help from the top app bar on every tab (built in C2). Write and Entry detail inside the
+  Journal tab (D3, D4).
+- Built in C2 (point 9): each tab is a nested graph. Switching tabs saves and restores the
+  tab's state, so the selected tab and each tab's scroll position survive tab switches and
+  rotation (question 1 in `../docs/questions-android.md`). After a rotation the bottom bar
+  remembers its tab for the first frame.
+- System back goes up one level (built in C2 for the tabs and Help). Proposed (D3): leaving
+  Write with unsaved text asks first ("Discard this entry?").
 - Agreed (D1, lock): the lock is not a destination. An app-level lock state in `security/`
   decides whether the lock screen covers the app. After unlock the patient is where they were.
   Today the lock is a plain step in the `NavHost` (placeholder).
@@ -293,15 +305,17 @@ fake is a small hand-written stand-in for a real class.
 | Whole flow | one path through the app | Compose UI test | emulator |
 
 - Today: `JournalViewModelTest` (5 JVM tests, a fake repository, kotlinx-coroutines-test);
-  `AppSmokeTest` and `JournalFlowTest` on the emulator. The other rows are proposed.
+  `AppSmokeTest`, `JournalFlowTest` and `NavigationShellTest` (nine tests: tabs, Help, Back,
+  rotation) on the emulator. The other rows are proposed.
 - Proposed (C4, D5): the wrapper is tested against a mock web server; the idempotency key must
-  be the same on a retry. Proposed (C2, C3): screens are found by test tags.
+  be the same on a retry. Since C2 screens are found by test tags (`TestTags`).
 - Proposed (D1): the lock tests use a fake clock; the PIN exists only as a salted hash.
 - Decided (D2): no app-level encryption in this version (point 13), so the Room tests have no
   check of an encrypted database file.
-- Proposed (C2, C3): accessibility checks are switched on in Compose UI tests
+- Proposed (C3): accessibility checks are switched on in Compose UI tests
   (`enableAccessibilityChecks()`). They need API 34 or newer, so the API 36 emulator. The
-  manual TalkBack and 200% font pass stays.
+  manual TalkBack and 200% font pass stays. Not in yet: in C2 the library for them did not
+  resolve together with the app's libraries (a Guava `listenablefuture` version conflict).
 - New test libraries (mock web server, accessibility checks) are asked for in their own tasks.
 - Today: CI runs `assembleDebug`, `testDebugUnitTest`, `lintDebug` and `ktlintCheck` on every
   pull request that touches `android/` or `design/` (the `android` job in
@@ -351,6 +365,8 @@ as I noted them, by the numbers of the list above. Sandesh gave them.
    The navigation shell (C2) is built this way.
 10. Open. The screenshot-test tool is chosen in C1.
 11. Open. The wording for failures that design doc section 13 does not cover is still needed.
+    I ask Sandesh, who owns the design doc, for it (row 20 of `../docs/questions-android.md`).
+    It is needed before task D5, the first task where such a failure can reach a screen.
 12. This README is the place for the Android structure, as task B1 says. `docs/` can link to it.
 13. No app-level encryption in this version, as the task document says (decision D24): Room in
     the app's private storage, behind the repository interfaces.
@@ -430,5 +446,10 @@ What "from the start" means:
 ## Known placeholders
 
 - Strings are English only and not reviewed by the content/persona owner yet.
-- Onboarding and Lock screens have no real logic.
+- Onboarding and Lock screens have no real logic. Summaries and Me show only their empty-state
+  text.
+- Help shows the crisis contacts as fixed text. The call buttons that open the dialler, the
+  clinic's own number, content from the server, the "help opened" count and the safety plan
+  belong to the safety help screen, which is not in task set 1. They go on the list in
+  `../docs/android-next.md` (task E3).
 - Release signing is a milestone E topic.
