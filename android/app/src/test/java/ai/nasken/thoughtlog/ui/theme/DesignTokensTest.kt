@@ -1,6 +1,7 @@
 package ai.nasken.thoughtlog.ui.theme
 
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.contentColorFor
 import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -78,6 +79,43 @@ class DesignTokensTest {
                 notFromTokens,
             )
         }
+    }
+
+    @Test
+    fun everyBackgroundGetsTheTextColourMeantForIt() {
+        // Material picks the text colour on a background with contentColorFor, which takes the
+        // first role in a fixed order that has the background's colour. A role that shares its
+        // colour with an earlier role gets that role's text colour. All 19 background roles of
+        // that order are here.
+        val wrong = mutableListOf<String>()
+        mapOf("light" to LIGHT_COLOR_SCHEME, "dark" to DARK_COLOR_SCHEME).forEach { (theme, s) ->
+            val backgrounds = listOf(
+                Triple("primary", s.primary, s.onPrimary),
+                Triple("secondary", s.secondary, s.onSecondary),
+                Triple("tertiary", s.tertiary, s.onTertiary),
+                Triple("error", s.error, s.onError),
+                Triple("background", s.background, s.onBackground),
+                Triple("surface", s.surface, s.onSurface),
+                // surfaceVariant shares the colour of surface, so it gets onSurface (Color.kt).
+                Triple("surfaceVariant", s.surfaceVariant, s.onSurface),
+                Triple("surfaceBright", s.surfaceBright, s.onSurface),
+                Triple("surfaceDim", s.surfaceDim, s.onSurface),
+                Triple("surfaceContainerLowest", s.surfaceContainerLowest, s.onSurface),
+                Triple("surfaceContainerLow", s.surfaceContainerLow, s.onSurface),
+                Triple("surfaceContainer", s.surfaceContainer, s.onSurface),
+                Triple("surfaceContainerHigh", s.surfaceContainerHigh, s.onSurface),
+                Triple("surfaceContainerHighest", s.surfaceContainerHighest, s.onSurface),
+                Triple("primaryContainer", s.primaryContainer, s.onPrimaryContainer),
+                Triple("secondaryContainer", s.secondaryContainer, s.onSecondaryContainer),
+                Triple("tertiaryContainer", s.tertiaryContainer, s.onTertiaryContainer),
+                Triple("errorContainer", s.errorContainer, s.onErrorContainer),
+                Triple("inverseSurface", s.inverseSurface, s.inverseOnSurface),
+            )
+            backgrounds.forEach { (role, background, text) ->
+                if (s.contentColorFor(background) != text) wrong += "$theme: $role"
+            }
+        }
+        assertEquals("Backgrounds that get another text colour", emptyList<String>(), wrong)
     }
 
     /** Design doc section 15: 4.5:1 for text, 3:1 for icons and borders. */

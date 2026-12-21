@@ -38,6 +38,11 @@ private fun extraColors(tokens: DesignTokens.Colors) = ExtraColors(
  *   ten as agreed in design/README.md, the rest on the same idea.
  * - Every text-on-background pairing made here is one that `contrastPairs` in the tokens
  *   file lists, so the contrast test covers it.
+ * - Material finds the text colour for a background with `contentColorFor`: it takes the first
+ *   role, in a fixed order, that has the background's colour. So a role may share its colour
+ *   with an earlier role only if that role's text colour suits it too: `surfaceVariant` shares
+ *   `surface` and gets `onSurface`. (`errorContainer` once had the card colour, and cards got
+ *   red text.) A unit test checks the text colour of all 19 background roles.
  *
  * [material] only supplies `scrim` and the "fixed" roles, which no component of ours reads.
  */
@@ -48,6 +53,7 @@ private fun colorScheme(tokens: DesignTokens.Colors, material: ColorScheme): Col
     val surfaceContainer = Color(tokens.surfaceContainer)
     val onSurface = Color(tokens.onSurface)
     val error = Color(tokens.error)
+    val warningContainer = Color(tokens.warningContainer)
     return material.copy(
         // Tokens of the same name.
         primary = primary,
@@ -79,13 +85,13 @@ private fun colorScheme(tokens: DesignTokens.Colors, material: ColorScheme): Col
         onTertiary = surface,
         tertiaryContainer = primaryContainer,
         onTertiaryContainer = onSurface,
-        surfaceVariant = surfaceContainer,
+        surfaceVariant = surface,
         surfaceTint = primary,
         surfaceBright = surface,
         surfaceDim = surface,
         surfaceContainerLowest = surfaceContainer,
         onError = surface,
-        errorContainer = surfaceContainer,
-        onErrorContainer = error,
+        errorContainer = warningContainer,
+        onErrorContainer = onSurface,
     )
 }
