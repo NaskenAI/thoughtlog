@@ -2,6 +2,7 @@ package ai.nasken.thoughtlog.feature.journal
 
 import ai.nasken.thoughtlog.R
 import ai.nasken.thoughtlog.data.model.JournalEntry
+import ai.nasken.thoughtlog.ui.components.NewEntryButton
 import ai.nasken.thoughtlog.ui.components.PrimaryButton
 import ai.nasken.thoughtlog.ui.components.ThoughtLogTopAppBar
 import ai.nasken.thoughtlog.ui.navigation.TestTags
@@ -24,8 +25,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -59,12 +64,25 @@ fun JournalScreen(
     onHelp: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Until task D3 brings the Write screen, "New entry" leads to the entry field of this
+    // screen: it gets the focus and the keyboard opens.
+    val entryField = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
     Scaffold(
         modifier = modifier.testTag(TestTags.JOURNAL_SCREEN),
         topBar = {
             ThoughtLogTopAppBar(
                 title = stringResource(R.string.journal_title),
                 onHelp = onHelp,
+            )
+        },
+        // Scaffold puts it at the bottom end, above the bottom bar of the tabs.
+        floatingActionButton = {
+            NewEntryButton(
+                onClick = {
+                    entryField.requestFocus()
+                    keyboard?.show()
+                },
             )
         },
     ) { innerPadding ->
@@ -77,7 +95,9 @@ fun JournalScreen(
             OutlinedTextField(
                 value = uiState.draft,
                 onValueChange = onDraftChanged,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(entryField),
                 label = { Text(stringResource(R.string.journal_draft_label)) },
                 supportingText = {
                     Text(stringResource(R.string.journal_chars_left, uiState.remainingChars))

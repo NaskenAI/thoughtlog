@@ -4,7 +4,12 @@ import ai.nasken.thoughtlog.feature.help.HelpScreen
 import ai.nasken.thoughtlog.feature.journal.JournalRoute
 import ai.nasken.thoughtlog.feature.lock.LockRoute
 import ai.nasken.thoughtlog.feature.me.MeScreen
-import ai.nasken.thoughtlog.feature.onboarding.OnboardingRoute
+import ai.nasken.thoughtlog.feature.onboarding.HowItWorksScreen
+import ai.nasken.thoughtlog.feature.onboarding.InviteCodeRoute
+import ai.nasken.thoughtlog.feature.onboarding.ParticipantNoticeRoute
+import ai.nasken.thoughtlog.feature.onboarding.SetAppLockRoute
+import ai.nasken.thoughtlog.feature.onboarding.SignInRoute
+import ai.nasken.thoughtlog.feature.onboarding.WelcomeScreen
 import ai.nasken.thoughtlog.feature.summaries.SummariesScreen
 import ai.nasken.thoughtlog.ui.components.ThoughtLogBottomBar
 import androidx.compose.foundation.layout.WindowInsets
@@ -20,6 +25,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -27,7 +34,7 @@ import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 
 /**
- * Onboarding -> Lock -> the main area with three tabs. Help opens above the tabs.
+ * Onboarding (six steps) -> the main area with three tabs. Help opens above a step or a tab.
  * The one NavController lives here. Screens only get callbacks, so they stay easy to
  * preview and to test.
  */
@@ -62,8 +69,8 @@ fun ThoughtLogNavHost() {
                             // Not the graph's start destination, as the Android docs show: that
                             // is Onboarding, which is gone from the back stack by now, so
                             // nothing would be popped and each tab switch would add a screen.
-                            // Journal is the bottom screen after unlock. This is also why Back
-                            // on Summaries or Me lands on Journal.
+                            // Journal is the bottom screen after onboarding. This is also why
+                            // Back on Summaries or Me lands on Journal.
                             popUpTo<Journal> { saveState = true }
                             launchSingleTop = true
                             // Bring back the state the chosen tab had when we left it.
@@ -85,17 +92,11 @@ fun ThoughtLogNavHost() {
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding),
         ) {
-            // Each step removes the one before, so Back never returns to Onboarding or Lock.
-            composable<Onboarding> {
-                OnboardingRoute(
-                    onContinue = {
-                        navController.navigate(Lock) {
-                            popUpTo<Onboarding> { inclusive = true }
-                            launchSingleTop = true
-                        }
-                    },
-                )
-            }
+            // Task set 1 stores no onboarding state, so every launch starts at Welcome. Tasks D1
+            // and D2 store it, and then choose here between Onboarding, Lock and the Journal.
+            onboardingGraph(navController = navController, onHelp = openHelp)
+            // Nothing goes to Lock until task D1 brings the real lock. It stays in the graph,
+            // so D1 has its place.
             composable<Lock> {
                 LockRoute(
                     onUnlocked = {
@@ -123,6 +124,73 @@ fun ThoughtLogNavHost() {
                     onBack = { navController.popBackStack<Help>(inclusive = true) },
                 )
             }
+        }
+    }
+}
+
+/**
+ * The six onboarding steps as one nested graph (design doc section 4). Each step stays on the
+ * back stack, so Back goes to the step before, and Back on Welcome leaves the app. A back arrow
+ * pops only its own step: it does nothing when that step is already gone, so a double tap
+ * cannot remove two steps.
+ */
+private fun NavGraphBuilder.onboardingGraph(
+    navController: NavHostController,
+    onHelp: () -> Unit,
+) {
+    navigation<Onboarding>(startDestination = Welcome) {
+        composable<Welcome> {
+            WelcomeScreen(
+                onGetStarted = { navController.navigate(SignIn) { launchSingleTop = true } },
+                onHelp = onHelp,
+            )
+        }
+        composable<SignIn> {
+            SignInRoute(
+                onSignedIn = { navController.navigate(InviteCode) { launchSingleTop = true } },
+                onBack = { navController.popBackStack<SignIn>(inclusive = true) },
+                onHelp = onHelp,
+            )
+        }
+        composable<InviteCode> {
+            InviteCodeRoute(
+                onConnected = { navController.navigate(HowItWorks) { launchSingleTop = true } },
+                onBack = { navController.popBackStack<InviteCode>(inclusive = true) },
+                onHelp = onHelp,
+            )
+        }
+        composable<HowItWorks> {
+            HowItWorksScreen(
+                onContinue = {
+                    navController.navigate(ParticipantNotice) { launchSingleTop = true }
+                },
+                onBack = { navController.popBackStack<HowItWorks>(inclusive = true) },
+                onHelp = onHelp,
+            )
+        }
+        composable<ParticipantNotice> {
+            ParticipantNoticeRoute(
+                onAccepted = { navController.navigate(SetAppLock) { launchSingleTop = true } },
+                // "Not now": back to Welcome, and the steps in between are removed with what
+                // was typed in them.
+                onNotNow = { navController.popBackStack<Welcome>(inclusive = false) },
+                onBack = { navController.popBackStack<ParticipantNotice>(inclusive = true) },
+                onHelp = onHelp,
+            )
+        }
+        composable<SetAppLock> {
+            SetAppLockRoute(
+                onDone = {
+                    navController.navigate(JournalTab) {
+                        // Removes the whole onboarding graph: Back on the Journal leaves the
+                        // app and never returns to a step.
+                        popUpTo<Onboarding> { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+                onBack = { navController.popBackStack<SetAppLock>(inclusive = true) },
+                onHelp = onHelp,
+            )
         }
     }
 }
