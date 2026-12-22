@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Auto Backup rules for API 26-30. Nothing from this app is backed up (DoD: private storage only).
+  All nine domains are excluded: the five of the normal storage and the four device_ ones (the
+  storage that is readable before the first unlock), which a backup takes by default too.
   Docs: https://developer.android.com/guide/topics/data/autobackup#IncludingFiles
 -->
 <full-backup-content>
@@ -9,4 +11,8 @@
     <exclude domain="database" path="." />
     <exclude domain="sharedpref" path="." />
     <exclude domain="external" path="." />
+    <exclude domain="device_root" path="." />
+    <exclude domain="device_file" path="." />
+    <exclude domain="device_database" path="." />
+    <exclude domain="device_sharedpref" path="." />
 </full-backup-content>
