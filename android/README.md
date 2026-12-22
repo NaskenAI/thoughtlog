@@ -1,7 +1,8 @@
 # ThoughtLog - patient Android app
 
 Task Set 1 so far: the project skeleton (milestone A), the navigation shell (task C2), the
-design system (task C1), onboarding (task C3) and the local database (task D2).
+design system (task C1), onboarding (task C3), the local database (task D2), and the Journal
+home with the Write screen (task D3).
 Everything here is synthetic; no real patient data, no secrets.
 
 ## What is in here
@@ -11,20 +12,22 @@ Everything here is synthetic; no real patient data, no secrets.
   Help opens from the top app bar of every step and every tab. Onboarding runs on fakes, and
   every launch starts at Welcome. The Lock screen is a placeholder that nothing opens until
   task D1; Summaries and Me show their empty states.
-- Journal: type an entry (10,000 character cap), save, delete. Entries are kept in a Room
-  database in the app's private storage (see "Local storage").
-  The New entry button moves the focus to the entry field and opens the keyboard, until task
-  D3 brings the Write screen.
+- Journal: the entries under their days, newest first. New entry opens the chooser, Write
+  opens the Write screen: a full-screen editor with the day and time of the entry, a mood,
+  "Keep private" and the limit of 10,000 characters (see "Journal home and Write screen").
+  Entries and the unsaved draft are kept in a Room database in the app's private storage (see
+  "Local storage").
 - Security already on: `FLAG_SECURE` on the window, `allowBackup=false`, backup and
   data-extraction rules that exclude everything (tested since task D2).
 - Quality gates: `lint.xml` makes four accessibility checks and two hard-coded-text checks fail the
   build (they look at XML layouts and View code; Compose screens are checked by hand, see below),
-  ktlint runs from Gradle, 53 unit tests run on the JVM (the journal ViewModel, the entry
-  repository, the design tokens and the four onboarding ViewModels), 52 instrumented tests run
-  on the emulator (a smoke test, two journal flow tests, three Journal tests at 200% font, nine
-  navigation tests, five theme tests, seven component tests, fourteen onboarding tests, five
-  database tests, two storage tests and four backup-rule tests; 51 on API 26, where one font
-  test does not apply).
+  ktlint runs from Gradle, 100 unit tests run on the JVM (the Journal and the Write ViewModel,
+  the rules for the entry text and for the days, the entry repository, the clock, the design
+  tokens and the four onboarding ViewModels), 77 instrumented tests run on the emulator (a
+  smoke test, two journal flow tests, five Journal home tests, fourteen Write tests, six tests
+  of the Journal and the Write screen at 200% font, nine navigation tests, five theme tests,
+  eight component tests, thirteen onboarding tests, seven database tests, three storage tests
+  and four backup-rule tests; 76 on API 26, where one font test does not apply).
 - How the parts fit together and the accessibility plan: the two sections after "Package map".
 
 ## What you need
@@ -111,12 +114,16 @@ ai.nasken.thoughtlog
   feature/onboarding     the six steps (see "Onboarding"): a Screen each, a Route and a
                          ViewModel where the step has state; OnboardingScreen is their frame
   feature/lock           placeholder screen; nothing opens it until task D1
-  feature/journal        JournalViewModel (+ JournalUiState), JournalScreen
+  feature/journal        the Journal home: JournalViewModel (+ JournalUiState), JournalScreen,
+                         JournalDays (the entries under their days), JournalDates (how a
+                         day and a time are written); the Write screen: WriteViewModel
+                         (+ WriteUiState, TextStatus), WriteScreen, WriteDialogs
   feature/summaries      SummariesScreen (empty state)
   feature/me             MeScreen (placeholder sentence)
   feature/help           HelpScreen (crisis contacts as fixed text)
-  data/model             JournalEntry; DataResult and DataError (what a call that can fail
-                         gives back)
+  data/model             JournalEntry, EntryDraft (the unsaved entry), EntryText (how the
+                         10,000 limit counts); DataResult and DataError (what a call that
+                         can fail gives back)
   data/repository        EntryRepository (interface), RoomEntryRepository; SignInRepository
                          and InviteRepository (interfaces) with their fakes for task set 1
   data/local             the Room database (see "Local storage"): ThoughtLogDatabase,
@@ -198,9 +205,7 @@ repository package so storage and API code can both use it.
   there the test runs after `adb shell settings put secure show_ime_with_hard_keyboard 1`.
 - Left out: the language choice on Welcome (row 27). The wording the design doc does not give
   is proposed in row 26.
-- After onboarding the Journal shows the empty-state sentence of design doc section 13 and the
-  New entry button. Until task D3 brings the Write screen, New entry moves the focus to the
-  entry field on the Journal and opens the keyboard.
+- After onboarding comes the Journal (see "Journal home and Write screen").
 
 ## Local storage (task D2)
 
@@ -211,12 +216,12 @@ repository package so storage and API code can both use it.
   screen lock (see "Onboarding").
 - Two tables. `entries`: `id` (a UUID made on the phone), `text`, `written_at` (the moment
   the entry is about), `is_private`, `mood_rating` (1 to 5, or empty), `created_at`,
-  `updated_at`. `draft`: the one unsaved entry, at most one row; nothing writes it before the
-  Write screen (task D3). All times are UTC epoch milliseconds. What sync needs comes with
-  task D5.
+  `updated_at`. `draft`: the one unsaved entry, at most one row; the Write screen writes it
+  since task D3. All times are UTC epoch milliseconds. What sync needs comes with task D5.
 - `EntryRepository` is still the only door. `RoomEntryRepository` stands behind it
-  (`AppModule`), and the JVM tests use fakes. A new entry is about the moment it is saved,
-  not private and without a mood: the Journal of today sets nothing else.
+  (`AppModule`), and the JVM tests use fakes. Since task D3 a new entry gets its moment, its
+  mood and "private" from the Write screen, and storing it removes the draft in the same
+  database transaction: both happen or neither.
 - The schema: `exportSchema` is on, and the build writes
   `app/schemas/ai.nasken.thoughtlog.data.local.ThoughtLogDatabase/1.json`. The file is in git.
   A later change to a table: raise `version`, add a `Migration` to the builder in
@@ -233,8 +238,10 @@ repository package so storage and API code can both use it.
 - `LocalStorageTest` saves one entry in the real app and then reads the app's files. The
   only SQLite file in the private folder, the device-protected folder and the app's external
   folders is `thoughtlog.db`, and the entry text is in no file outside the `databases`
-  folder. That covers `shared_prefs` and `files/datastore`; the app has neither yet. Sign-in
-  tokens (task D5) and the PIN hash (task D1) do not exist yet.
+  folder. That covers `shared_prefs` and `files/datastore`; the app has neither yet. Since
+  task D3 a third test types a text on the Write screen without saving it: the draft is in
+  the `databases` folder and in no other file. Sign-in tokens (task D5) and the PIN hash
+  (task D1) do not exist yet.
 - To try it: save an entry, close the app from the recent-apps screen, open it again and go
   through the six steps. The entry is on the Journal. (The steps come again because no
   onboarding progress is stored yet.)
@@ -242,6 +249,58 @@ repository package so storage and API code can both use it.
   database to `ClearStoredDataRule`. It cannot stand next to the tests: Hilt builds the app's
   object graph when the app is compiled, so only code of the app can hand out its objects. A
   release build does not have it.
+
+## Journal home and Write screen (task D3, design doc sections 5 and 6.1)
+
+- Journal home: the entries under their days, newest first. A day's header stays at the top
+  while its entries scroll under it: "Today · 2 entries", "Yesterday · 1 entry", then the date
+  as Android writes it for the phone's language. A card shows the time and "Typed", two lines
+  of the text, the mood and "Private" when they are set. A card has no tap action until task
+  D4 brings the entry detail; for TalkBack it is one item. An empty journal shows the
+  sentence of design doc section 13.
+- New entry is the extended button at the bottom. It shrinks to the round button while the
+  list scrolls down and gets its words back on a scroll up. It opens the chooser, which shows
+  only Write in task set 1.
+- Write: a full screen without the tab bar. Close and the phone's Back ask "Discard this
+  entry?" when there is text. Save is on once there is text and goes back to the Journal,
+  which says "Saved". Under the bar stands the day and time the entry is about; "Change"
+  opens Material's date picker and then its time picker. A day after today cannot be chosen,
+  and a time later than now is not taken. Above the keyboard: Mood (five words, and "No
+  mood" to take it off again) and "Keep private".
+- The limit of 10,000 characters (`EntryText`): the app counts Unicode code points of an NFC
+  copy of the text, as the API does (row 2 of `../docs/questions-android.md`), so a letter
+  typed with a separate accent counts once. The text in the field is never changed while it
+  is typed. A counter shows for the last 500 characters. Over the limit Save is off and one
+  sentence says by how much. The entry is saved in NFC.
+- The unsaved draft (spec FR-P-12): what is typed, with the chosen moment, the mood and
+  "Keep private", goes to the `draft` table every 3 seconds and when the screen is left.
+  Save and Discard remove it. It comes back when Write is opened again, also after the app
+  was closed.
+- State: `WriteViewModel` holds the typed text in a `TextFieldState` and the rest in
+  `WriteUiState`. The text survives a rotation in the ViewModel and anything else through the
+  draft in the database; only the open dialog and the day chosen in the date picker go to
+  `SavedStateHandle`. `JournalViewModel` keeps "the chooser is open" there.
+- Dates and times follow the phone: its language, its time zone and its 12 or 24 hour
+  setting (`JournalDates.kt`). The clock comes from Hilt (`DatabaseModule`), so tests set the
+  time and the time zone.
+- To try it: go through the six steps, tap New entry and Write, type, tap Save. Then type
+  again without saving, close the app from the recent-apps screen and open it again: after
+  the six steps the entry is on the Journal, and the typed text is behind New entry and
+  Write.
+- Known gaps:
+  - Material's date picker and time picker are not covered by our 200% font tests (row 37).
+    Their titles "Select date" and "Select Time" are Material's own English words.
+  - On a small phone (360 x 640 dp) at 200% font the open keyboard leaves very little room
+    for the text: the bar, the line with the day and the tool row take two lines each. This
+    is worked out from the sizes. The large-font tests show the screen without a keyboard.
+  - No message when the phone could not store the entry or the draft: the typed text stays
+    on the screen (row 31).
+  - "Saved" is not shown a second time when the phone is turned while it shows.
+  - Between tasks D3 and D4 the app cannot delete or open an entry.
+- Left out, although design doc section 5 shows it (row 32): search, pull to refresh,
+  long-press on a card, multi-select; photo, voice and PDF in the chooser. The "Waiting to
+  upload" chip and the offline wording of "Saved" come with task D5 (row 38). The wording
+  the design doc does not give is proposed in row 33.
 
 ## How the app is put together (milestone B walkthrough)
 
@@ -280,16 +339,19 @@ The rules:
 
 Worked example, today's code: the patient taps Save.
 
-1. `JournalScreen`: the Save button calls its `onSave` callback.
-2. `JournalRoute` has connected `onSave` to `JournalViewModel.saveDraft()`.
-3. `saveDraft()` ignores blank text, then calls `repository.addEntry(text)` in a coroutine.
-4. `RoomEntryRepository` trims the text, gives the entry a UUID and the time of now, and calls
-   `EntryDao.insert()`.
-5. Room writes the row. Its `observeAll()` Flow emits the new list of rows, and the
-   repository turns them into `JournalEntry` objects.
-6. When the save worked, the ViewModel clears the draft. It builds a new `JournalUiState`
-   from draft and entries.
-7. `JournalScreen` gets the new state and redraws: the entry is in the list, the box is empty.
+1. `WriteScreen`: the Save button calls its `onSave` callback.
+2. `WriteRoute` has connected `onSave` to `WriteViewModel.save()`.
+3. `save()` does nothing for blank text or text over the limit. Else it calls
+   `repository.addEntry(...)` in a coroutine, with the text, the entry's moment, the mood and
+   "private".
+4. `RoomEntryRepository` puts the text into NFC and trims it, gives the entry a UUID and the
+   time of now, and calls `EntryDao.insertAndClearDraft()`.
+5. Room removes the draft and writes the row in one transaction. Its `observeAll()` Flow
+   emits the new list of rows, and the repository turns them into `JournalEntry` objects.
+6. When the save worked, the ViewModel sets `saved` in `WriteUiState`. `WriteRoute` sees it,
+   goes back to the Journal and leaves a note for it ("an entry was saved").
+7. `JournalViewModel` puts the entries under their days and sets the message; `JournalScreen`
+   redraws: the entry is in the list, and the snackbar says "Saved".
 
 | | Today | Later |
 | --- | --- | --- |
@@ -304,51 +366,53 @@ Worked example, today's code: the patient taps Save.
 
 ### 2. UI state and one-off events
 
-- Today: the journal screen has one immutable `data class`, `JournalUiState`. The ViewModel
-  exposes it as a `StateFlow`; the Route reads it with `collectAsStateWithLifecycle()`. User
-  actions go up as plain function calls (`onDraftChanged`, `saveDraft`, `deleteEntry`).
-- Today: no snackbar yet. Since C3 the onboarding steps have one-off events ("go to the next
-  step"), kept as state as described below.
-- Proposed (D3): a one-off event is state too. Example: after Save the design doc shows a
+- Today: each screen with state has one immutable `data class` (`JournalUiState`,
+  `WriteUiState`). The ViewModel exposes it as a `StateFlow`; the Route reads it with
+  `collectAsStateWithLifecycle()`. User actions go up as plain function calls (`onNewEntry`,
+  `save`, `onMoodChosen`).
+- Built in D3: a one-off event is state too. Example: after Save the design doc shows a
   snackbar "Saved". The ViewModel puts a message into the UI state; the screen shows it and
-  calls `onMessageShown()`; the ViewModel clears it. Why: nothing is lost on rotation or while
-  the screen is in the background, and there is one source of truth. Android's guide says the
-  same: ViewModel events should always result in a UI state update.
+  calls `onMessageShown()`; the ViewModel clears it. Why: nothing is lost while the screen is
+  in the background, and there is one source of truth. Android's guide says the same:
+  ViewModel events should always result in a UI state update. (The message is taken away as
+  soon as the snackbar ends or the screen is left, so it does not show a second time.)
 - Built in C3: navigation after an action works the same way. The Route sees a state field
   (for example `signedIn`), navigates, and tells the ViewModel it is done
   (`onSignedInHandled()`).
-- Built in C3 for the onboarding fields, proposed (D3) for the draft text: state that must
-  survive process death (Android stops the app in the background to free memory) goes through
-  `SavedStateHandle`, a small store Android keeps for the ViewModel. The PIN never goes
-  there. Today the draft is a plain `MutableStateFlow` and does not survive it. The selected
+- Built in C3 for the onboarding fields: state that must survive process death (Android stops
+  the app in the background to free memory) goes through `SavedStateHandle`, a small store
+  Android keeps for the ViewModel. The PIN never goes there. Built in D3: the open chooser
+  and the open dialog of the Write screen go there too. The typed text of an entry does not:
+  it is kept as the draft in the database, which also survives closing the app. The selected
   tab needs no code of ours: the navigation library saves its back stack, and with it the
   tab, by itself.
-- Proposed (D3): the text being typed lives in a `TextFieldState` held by the ViewModel, next
-  to the UI state, so the box updates at once. Today the journal box goes through `combine` +
-  `stateIn`, which can fall behind fast typing.
+- Built in D3: the text being typed lives in a `TextFieldState` held by the ViewModel, next
+  to the UI state, so the field shows every key at once.
 
 ```kotlin
-// sketch: the message is an enum, because the words live in strings.xml
+// The pattern in short (the real classes have more fields). The message is an enum,
+// because the words live in strings.xml. "SavedOffline" comes with task D5.
 data class JournalUiState(
-    val entries: List<JournalEntry> = emptyList(),
+    val days: List<JournalDay> = emptyList(),
     val message: JournalMessage? = null, // null: nothing to show
 )
 
-enum class JournalMessage { Saved, SavedOffline }
+enum class JournalMessage { Saved }
 
 // In the ViewModel. The screen calls it after it has shown the snackbar.
 fun onMessageShown() {
-    _uiState.update { it.copy(message = null) }
+    message.value = null
 }
 ```
 
 ### 3. Navigation
 
 - Today (since C2 and C3): one `NavHost` (Navigation Compose 2.10.2) in `ThoughtLogNavHost`
-  with type-safe routes, fifteen `@Serializable` objects in `Routes`. Onboarding is a nested
+  with type-safe routes, sixteen `@Serializable` objects in `Routes`. Onboarding is a nested
   graph with six steps (C3). After it comes the main area with a bottom bar (Journal,
   Summaries, Me); each tab is a nested graph. Help opens from the top app bar of every step
-  and every tab and has no bottom bar. Back on Help returns to where it was opened, Back on
+  and every tab and has no bottom bar. Since D3 Write opens above the Journal, also without
+  the bottom bar. Back on Help returns to where it was opened, Back on
   Summaries or Me goes to Journal, Back on Journal leaves the app.
 - Agreed (point 1) and built in C2: Navigation Compose with type-safe routes, as the task doc
   names it. A route is a `@Serializable` object or data class, so a wrong argument fails at
@@ -360,14 +424,18 @@ fun onMessageShown() {
   need extra code, and it adds new libraries. Screens only get callbacks (`onContinue`,
   `onUnlocked`) and never see the navigator, so a later move is a contained change.
 - Graph: Onboarding (6 steps, built in C3) -> Main with a bottom bar: Journal, Summaries, Me
-  (built in C2). Help from the top app bar on every step and every tab. Write and Entry detail
-  inside the Journal tab (D3, D4).
+  (built in C2). Help from the top app bar on every step and every tab. Write is a
+  destination outside the tabs, like Help, because the design doc draws it without the tab
+  bar (built in D3). Entry detail goes inside the Journal tab (D4).
 - Built in C2 (point 9): each tab is a nested graph. Switching tabs saves and restores the
   tab's state, so the selected tab and each tab's scroll position survive tab switches and
   rotation (question 1 in `../docs/questions-android.md`). After a rotation the bottom bar
   remembers its tab for the first frame.
-- System back goes up one level (built in C2 for the tabs and Help). Proposed (D3): leaving
-  Write with unsaved text asks first ("Discard this entry?").
+- System back goes up one level (built in C2 for the tabs and Help). Built in D3: leaving
+  Write with text asks first ("Discard this entry?"), for Close and for the phone's Back.
+- Built in D3: a result goes back to the screen below as a note in that screen's saved state.
+  Write sets "an entry was saved" on the Journal's back stack entry and pops itself; the
+  Journal reads the note, shows "Saved" and takes the note away.
 - Agreed (D1, lock): the lock is not a destination. An app-level lock state in `security/`
   decides whether the lock screen covers the app. After unlock the patient is where they were.
   Today the lock is a placeholder destination in the `NavHost`, and since C3 nothing opens it.
@@ -386,12 +454,14 @@ navController.navigate(EntryDetail(entryId = id))
 
 ### 4. How errors reach the screen
 
-- Today (since D2): one failure path. `RoomEntryRepository` catches a database error on save
-  and on delete (`android.database.SQLException`, for example when the phone is full) and
-  returns `DataResult.Failure(DataError.Storage)`. The exception is not kept and not logged.
-  The Journal then keeps the typed text, or the entry. It shows no message yet, and a
-  database error while the list is read is not caught and would end the app: both are row 31
-  of `../docs/questions-android.md`. `require` in the repository guards programmer errors
+- Today (since D2): one failure path. `RoomEntryRepository` catches a database error on every
+  call that stores, reads the draft or deletes (`android.database.SQLException`, for example
+  when the phone is full) and returns `DataResult.Failure(DataError.Storage)`. The exception
+  is not kept and not logged. Since D3: when a save fails, the Write screen stays as it is
+  with the typed text; a draft that cannot be stored is tried again with the next autosave; a
+  draft that cannot be read opens the screen empty. No message is shown yet, and a database
+  error while the list is read is not caught and would end the app: both are row 31 of
+  `../docs/questions-android.md`. `require` in the repository guards programmer errors
   only.
 - Proposed chain (D5): the data layer catches -> a typed error -> the ViewModel -> the UI
   state -> the screen shows the design doc's wording.
@@ -450,7 +520,8 @@ fake is a small hand-written stand-in for a real class.
 | Accessibility | labels, touch targets, contrast | Compose UI test + checks | emulator |
 | Whole flow | one path through the app | Compose UI test | emulator |
 
-- Today: `JournalViewModelTest` (10 JVM tests, a fake repository, kotlinx-coroutines-test) and
+- Since milestone A and task C1 (the counts of then; the bullets below say what later tasks
+  changed): `JournalViewModelTest` (10 JVM tests, a fake repository, kotlinx-coroutines-test) and
   `DesignTokensTest` (5 JVM tests: contrast pairs, colours, font names); `AppSmokeTest`,
   `JournalFlowTest`, `NavigationShellTest` (nine tests: tabs, Help, Back, rotation),
   `ThemeFontTest` (3), `StartWindowThemeTest` (2), `ComponentsTest` (6) and
@@ -459,22 +530,24 @@ fake is a small hand-written stand-in for a real class.
   `ParticipantNoticeViewModelTest` (5) and `SetAppLockViewModelTest` (5). They use the
   onboarding fakes, a test dispatcher for the 30 seconds of the resend wait, and a second
   ViewModel on the same `SavedStateHandle` for process death. On the emulator:
-  `OnboardingFlowTest` (10: the six steps to the Journal, the cards, New entry, Back, "Not
-  now", the privacy notice, both invite errors, Help, rotation, the buttons above the
-  keyboard) and `OnboardingScreensTest`
+  `OnboardingFlowTest` (10: the six steps to the Journal, the cards, New entry (until D3),
+  Back, "Not now", the privacy notice, both invite errors, Help, rotation, the buttons above
+  the keyboard) and `OnboardingScreensTest`
   (3: every step in light and dark at 100% and 200% font, the bar title in one line, "Accept"
   only after scrolling). `NavigationShellTest` and `JournalFlowTest` go through onboarding
   with the shared helper `completeOnboarding()`. `JournalLargeFontTest` (3) shows the Journal
   with its tab bar in a 360 x 640 dp frame at 200% font: the empty sentence and the last of
-  five entries scroll clear of the New entry button, and New entry brings the entry field
-  back and gives it the focus.
+  five entries come clear of the New entry button (and, until D3, New entry brought the
+  entry field back and gave it the focus).
 - A press in a device test: a step's buttons stand above the keyboard and move with it, and a
   touch at a point can miss a button that moves. So the onboarding helper does every tap
   with `press()` (`Press.kt`), and `OnboardingFlowTest` does so for Next, Continue, Not
   now, Privacy notice and Close. `press()` checks that the control is on screen and enabled,
   then runs its click action, as TalkBack does. The tabs, Help, Back and New entry do not
   move with the keyboard and get a real touch (`performClick()`); so does "Send code" in the
-  keyboard test, once the keyboard has stopped.
+  keyboard test, once the keyboard has stopped. Since D3 the two chips of the Write screen,
+  which stand above the keyboard, get `press()`; Close, Save, Help and the line with the day
+  are at the top and get a real touch.
 - Since D2, on the JVM: `RoomEntryRepositoryTest` (8, over a fake DAO: the UUID, the times of
   a fixed clock, the trimmed text, the 10,000 limit, the mapping, delete, and a database
   error that comes back as `DataError.Storage`). `JournalViewModelTest` has five more tests
@@ -487,6 +560,28 @@ fake is a small hand-written stand-in for a real class.
   `OnboardingFlowTest` (11: the screen-lock notice) and in `JournalFlowTest` (2: an entry
   that was in the database before the Journal opened), and one more case in
   `OnboardingScreensTest` (the Set app lock step with the notice).
+- Since D3, on the JVM: `EntryTextTest` (7: how the limit counts a letter with a separate
+  accent, emoji and Kannada, and that the typed text is not changed), `JournalDaysTest` (4:
+  the grouping by day on the phone's clock), `WriteViewModelTest` (30: the limit, Save, the
+  mood, the day and time, the discard prompt, the draft every few seconds and when the screen
+  is left, the draft after a new start, the saved state), `PhoneClockTest` (2) and
+  `RoomEntryRepositoryTest` (now 14: NFC, the draft, a mood outside 1 to 5).
+  `JournalViewModelTest` is rewritten for the new Journal (8: the days, midnight, a new time
+  zone, the chooser, the "Saved" message); its old tests of the entry field, the cut at the
+  limit and delete went with the walking skeleton. On the emulator: `WriteFlowTest` (14: Save
+  and "Saved", Close with and without text, the phone's Back, Discard, 10,001 and 10,000
+  characters, mood and private on the saved card, the two pickers, Help and back, a rotation,
+  and an entry and the unsaved draft after the app's screen was closed and started again),
+  `JournalHomeTest` (5: the day headers in order, the chooser with only Write, the chooser
+  after a rotation and after Write, the button that shrinks), `WriteLargeFontTest` (3: six
+  states of the screen at 100% and 200% font in a 360 x 640 dp frame). `JournalLargeFontTest`
+  (3) is rewritten for the new Journal; `ThoughtLogDatabaseTest` has two more tests (7: the
+  entry and the draft in one transaction, and the draft stays when the entry cannot be
+  stored), `LocalStorageTest` one more (3: the draft text) and `ComponentsTest` one more (7:
+  a card without a tap action). `OnboardingFlowTest` has one test less (10): "New entry moves
+  the focus to the entry field" tested the walking skeleton's field. `NavigationShellTest`
+  puts its 20 notes into the database itself. A restart in a device test closes the app's
+  screen and starts it again; the app's process cannot be ended from a test that runs in it.
 - Device tests share stored data since D2: one run uses one installed app with one database.
   `ClearStoredDataRule` empties every table before each test of a class that starts the real
   app. It stands outside the Compose rule (`order = 0`), so it runs before the app starts.
@@ -571,20 +666,22 @@ Each rule: how we build it, and how we check it. "Today" lines are true for the 
 - Build: a text button's visible text is its label. When the text does not name the object,
   add a content description. Icon-only buttons always get one from `strings.xml`. Decorative
   images get none.
-- Today: the Delete button's label names the entry ("Delete entry from", then its date and
-  time).
-- Check: UI tests find controls by label (today `JournalFlowTest`); accessibility checks in UI
+- Today (D3): on the Write screen Close says "Close new entry" and Save says "Save entry";
+  the line with the day says what a tap does ("Change date and time"), and so does the Mood
+  chip ("Choose mood"). "Keep private" is read as a checkbox. An entry card is one item.
+- Check: UI tests find controls by label (today `WriteFlowTest`); accessibility checks in UI
   tests (C2); a TalkBack pass for each pull request.
 
 **2. 200% font.** Nothing is cut off; the layout reflows.
 
 - Build: sp for text, dp for layout. No fixed heights around text. Rows that do not fit stack
   vertically. Cards grow.
-- Today: the six onboarding steps and the Journal scroll, so they reflow. The Journal is one
-  list: the entry field, Save, then the entries or the empty-state sentence. It ends with
-  free room as high as the New entry button plus the spacing above and below it, so on a
-  small phone (360 x 640 dp) at 200% font the last line can be scrolled clear of the button.
-  New entry scrolls back to the entry field before it moves the focus there.
+- Today: the six onboarding steps and the Journal scroll, so they reflow. The Journal's list
+  and its empty-state sentence end with free room as high as the New entry button plus the
+  spacing above and below it, so on a small phone (360 x 640 dp) at 200% font the last line
+  can be scrolled clear of the button. On the Write screen the text scrolls inside its field;
+  the line with the day and the tool row go to a second line when they do not fit (see the
+  known gaps under "Journal home and Write screen").
 - Check: previews at font scale 2; the emulator with
   `adb shell settings put system font_scale 2.0` on a roughly 5-inch profile (for example
   Pixel 2, 1080 x 1920, with an API 36 image); screenshot tests later (C1).
@@ -641,9 +738,9 @@ What "from the start" means:
 - Onboarding runs on fakes (sign in, invite code, accepting the notice), its notice texts are
   placeholders, and none of it is stored. The Lock screen has no real logic and nothing opens
   it. Summaries and Me show only their empty-state text.
-- The Journal says nothing when the phone could not save or delete an entry: the typed text,
-  or the entry, stays (row 31 of `../docs/questions-android.md`). The `draft` table has no
-  caller until the Write screen (task D3).
+- The Write screen says nothing when the phone could not store an entry or the draft: the
+  typed text stays on the screen (row 31 of `../docs/questions-android.md`). An entry cannot
+  be opened, changed or deleted until task D4.
 - Help shows the crisis contacts as fixed text. The call buttons that open the dialler, the
   clinic's own number, content from the server, the "help opened" count and the safety plan
   belong to the safety help screen, which is not in task set 1. They go on the list in
