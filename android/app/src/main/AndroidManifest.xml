@@ -17,10 +17,16 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.ThoughtLog"
         tools:targetApi="31">
+        <!--
+          adjustResize: Android then tells the app how high the keyboard is, and imePadding()
+          keeps a step's buttons above it. On the Android 8 emulator (API 26) that did not
+          happen without this line: OnboardingFlowTest.theButtonsStayAboveTheKeyboard failed.
+        -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:theme="@style/Theme.ThoughtLog">
+            android:theme="@style/Theme.ThoughtLog"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 

@@ -1,6 +1,8 @@
 package ai.nasken.thoughtlog
 
 import ai.nasken.thoughtlog.ui.navigation.TestTags
+import android.content.res.Configuration
+import android.provider.Settings
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -18,7 +20,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -225,6 +230,61 @@ class OnboardingFlowTest {
         composeRule.onNodeWithText("reader@example.com").assertIsDisplayed()
     }
 
+    /**
+     * A step's buttons stay above the keyboard (`imePadding()` in `OnboardingScreen`). For that
+     * Android must tell the app how high the keyboard is, and the activity asks for it with
+     * `adjustResize` in the manifest. Without that line this test failed on Android 8 (API 26).
+     */
+    @Test
+    fun theButtonsStayAboveTheKeyboard() {
+        assumeTrue("this device keeps the on-screen keyboard away", onScreenKeyboardShows())
+        composeRule.passWelcome()
+        emailField().performTextInput("reader@example.com")
+        val sendCode = composeRule.onNodeWithText(text(R.string.sign_in_send_code))
+
+        // The keyboard slides in real time. Wait until it has a height and the button ends
+        // above it: then the slide is over, and a touch at a point is safe.
+        composeRule.waitUntil(KEYBOARD_TIMEOUT_MILLIS) {
+            val keyboardTop = keyboardTop()
+            keyboardTop != null &&
+                sendCode.fetchSemanticsNode().boundsInWindow.bottom <= keyboardTop
+        }
+
+        // A real touch, as a finger does: it works only when the button can be reached.
+        sendCode.performClick()
+        composeRule.onNodeWithText(text(R.string.sign_in_code_label)).assertIsDisplayed()
+    }
+
+    /**
+     * False only on a device whose own settings keep the on-screen keyboard away: a hardware
+     * keyboard is attached, and Android is not told to show the on-screen one next to it. The
+     * Android 16 emulator reports a hardware keyboard; there the test runs after
+     * `adb shell settings put secure show_ime_with_hard_keyboard 1`.
+     */
+    private fun onScreenKeyboardShows(): Boolean {
+        val activity = composeRule.activity
+        val hardwareKeyboard =
+            activity.resources.configuration.keyboard != Configuration.KEYBOARD_NOKEYS
+        val shownNextToIt =
+            Settings.Secure.getInt(activity.contentResolver, SHOW_IME_WITH_HARD_KEYBOARD, 0) == 1
+        return !hardwareKeyboard || shownNextToIt
+    }
+
+    /**
+     * Where the on-screen keyboard begins, in pixels from the top of the window, or null while
+     * it has no height. Android wants window insets read on the UI thread.
+     */
+    private fun keyboardTop(): Float? {
+        val decorView = composeRule.activity.window.decorView
+        return composeRule.runOnUiThread {
+            val keyboardHeight = ViewCompat.getRootWindowInsets(decorView)
+                ?.getInsets(WindowInsetsCompat.Type.ime())
+                ?.bottom
+                ?: 0
+            if (keyboardHeight > 0) (decorView.height - keyboardHeight).toFloat() else null
+        }
+    }
+
     /** The top app bar title of a step. Its wording is a proposal, so it is read, not typed. */
     private fun step(number: Int): SemanticsNodeInteraction =
         composeRule.onNodeWithText(
@@ -272,5 +332,11 @@ class OnboardingFlowTest {
     private companion object {
         const val STEP_COUNT = 6
         const val CARD_COUNT = 3
+
+        /** Long enough for a slow emulator to bring the keyboard up. */
+        const val KEYBOARD_TIMEOUT_MILLIS = 10_000L
+
+        /** The name of a secure setting; `Settings.Secure` hides its constant. */
+        const val SHOW_IME_WITH_HARD_KEYBOARD = "show_ime_with_hard_keyboard"
     }
 }

@@ -173,6 +173,13 @@ repository package so storage and API code can both use it.
   come back after a rotation and after Android ended the app in the background. The PIN is
   the exception: its two fields come back empty, on purpose. The card on show is kept by the
   pager's own saved state.
+- Keyboard: a step's buttons stand under the scrolling content and above the keyboard
+  (`imePadding()` in `OnboardingScreen`). For that the activity has
+  `android:windowSoftInputMode="adjustResize"` in the manifest: Android then tells the app how
+  high the keyboard is. On the Android 8 emulator (API 26) the keyboard test
+  (`theButtonsStayAboveTheKeyboard`) fails without that line. The test is skipped where a
+  hardware keyboard keeps the on-screen keyboard away. The Android 16 emulator reports one:
+  there the test runs after `adb shell settings put secure show_ime_with_hard_keyboard 1`.
 - Left out: the language choice on Welcome (row 27). The wording the design doc does not give
   is proposed in row 26.
 - After onboarding the Journal shows the empty-state sentence of design doc section 13 and the
@@ -386,8 +393,9 @@ fake is a small hand-written stand-in for a real class.
   `ParticipantNoticeViewModelTest` (5) and `SetAppLockViewModelTest` (5). They use the
   onboarding fakes, a test dispatcher for the 30 seconds of the resend wait, and a second
   ViewModel on the same `SavedStateHandle` for process death. On the emulator:
-  `OnboardingFlowTest` (9: the six steps to the Journal, the cards, New entry, Back, "Not
-  now", the privacy notice, both invite errors, Help, rotation) and `OnboardingScreensTest`
+  `OnboardingFlowTest` (10: the six steps to the Journal, the cards, New entry, Back, "Not
+  now", the privacy notice, both invite errors, Help, rotation, the buttons above the
+  keyboard) and `OnboardingScreensTest`
   (3: every step in light and dark at 100% and 200% font, the bar title in one line, "Accept"
   only after scrolling). `NavigationShellTest` and `JournalFlowTest` go through onboarding
   with the shared helper `completeOnboarding()`. `JournalLargeFontTest` (3) shows the Journal
