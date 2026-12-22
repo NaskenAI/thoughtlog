@@ -21,6 +21,12 @@ object ComponentSizes {
     /** The line around an outlined card, badge or notice: 1 dp. */
     val Border: Dp = 1.dp
 
+    /**
+     * The height of the New entry button: 56 dp, the height Material 3 gives an extended
+     * floating action button. A list under the button keeps free room for it at its end.
+     */
+    val NewEntryButtonHeight: Dp = 56.dp
+
     /** The lines of text an entry card shows; the rest is cut with an ellipsis. */
     val PreviewLines: Int = 2
 }

@@ -6,10 +6,73 @@
 <resources>
     <string name="app_name">ThoughtLog</string>
 
-    <!-- Onboarding -->
-    <string name="onboarding_title">Welcome to ThoughtLog</string>
+    <!--
+      Onboarding (task C3): the six steps of design doc section 4. The sentences the design doc
+      gives are word for word. The others are proposals (docs/questions-android.md, row 26).
+    -->
+    <!-- The top app bar title of a step: %1$d is the step, %2$d the number of steps. -->
+    <string name="onboarding_step">Step %1$d of %2$d</string>
     <string name="onboarding_body">A private journal you can share with your therapist, only when you choose.</string>
+    <string name="onboarding_get_started">Get started</string>
     <string name="onboarding_continue">Continue</string>
+
+    <!-- Step 2: sign in -->
+    <string name="sign_in_heading">Sign in</string>
+    <string name="sign_in_email_label">Email address</string>
+    <string name="sign_in_email_error">That email address doesn\'t look complete. Check it and try again.</string>
+    <string name="sign_in_send_code">Send code</string>
+    <string name="sign_in_code_hint">Type the 6-digit code from your email.</string>
+    <string name="sign_in_code_label">6-digit code</string>
+    <string name="sign_in_code_error">That code didn\'t work. Check your email, or ask for a new code.</string>
+    <plurals name="sign_in_resend_wait">
+        <item quantity="one">You can ask for a new code in %1$d second.</item>
+        <item quantity="other">You can ask for a new code in %1$d seconds.</item>
+    </plurals>
+    <string name="sign_in_resend_code">Resend code</string>
+    <string name="sign_in_adult">I am 18 or older.</string>
+
+    <!-- Step 3: invite code. %1$s in the second error is the therapist's name from the server. -->
+    <string name="invite_heading">Invite code</string>
+    <string name="invite_helper">Your therapist gives you this code.</string>
+    <string name="invite_error_invalid">This code isn\'t valid or has expired. Ask your therapist for a new one.</string>
+    <string name="invite_error_connected">You\'re already connected to %1$s. End that connection in Me to connect with someone else.</string>
+
+    <!--
+      Step 4: how ThoughtLog works. The three cards are the product's own wording from design
+      doc section 4, word for word. Tests and docs never repeat the last sentence of card 3.
+    -->
+    <string name="how_heading">How ThoughtLog works</string>
+    <!-- Shown in each card, and read by TalkBack: %1$d is the card, %2$d the number of cards. -->
+    <string name="how_card_position">Card %1$d of %2$d</string>
+    <string name="how_card_1">Write, photograph a page or record your voice, as often as you like.</string>
+    <string name="how_card_2">When you ask, ThoughtLog drafts a short text summary. You check, edit, approve or remove anything.</string>
+    <string name="how_card_3">Only what you approve is shared with your therapist. ThoughtLog is not monitored by anyone and is not for emergencies. It automatically checks entries for words about self-harm so it can show you where to get help; no one is told.</string>
+    <string name="how_next">Next</string>
+
+    <!-- Step 5: participant notice. Placeholders until the final notice text is given. -->
+    <string name="notice_heading">Participant notice</string>
+    <string name="notice_placeholder_1">[Placeholder] The final participant notice will be here.</string>
+    <string name="notice_placeholder_2">[Placeholder] This paragraph only fills the page. The final notice is longer than one screen, so this placeholder is long too: you can try how the notice scrolls, and see that the Accept button turns on when you reach the end. Nothing you read here is part of the final notice.</string>
+    <string name="notice_placeholder_3">[Placeholder] Nothing in this text is real. The project team writes the final notice, and it will take the place of every paragraph on this page. Until then, please do not read these lines as a promise, a rule or an explanation of how ThoughtLog works.</string>
+    <string name="notice_placeholder_4">[Placeholder] One more paragraph of filler text. It has no meaning of its own. It is here because a short text would fit on the screen without scrolling, and then nobody could check that the button waits for the end of the notice. The final text will fill this space.</string>
+    <string name="notice_placeholder_5">[Placeholder] This is the last paragraph of the placeholder notice. Below it is the link to the privacy notice, which is a placeholder too. When you have scrolled to the end of this page, the Accept button turns on.</string>
+    <string name="notice_scroll_hint">Scroll to the end of the notice to accept it.</string>
+    <string name="notice_accept">Accept</string>
+    <string name="notice_privacy">Privacy notice</string>
+    <string name="notice_privacy_placeholder">[Placeholder] The final privacy notice will be here.</string>
+    <string name="notice_privacy_close">Close</string>
+    <string name="notice_not_now">Not now</string>
+    <!-- TalkBack label of "Not now": it says what the button does. -->
+    <string name="notice_not_now_label">Not now, sign out</string>
+
+    <!-- Step 6: set app lock -->
+    <string name="lock_setup_heading">Set app lock</string>
+    <string name="lock_setup_pin_label">New PIN</string>
+    <string name="lock_setup_confirm_label">Confirm PIN</string>
+    <string name="lock_setup_pin_rule">Use 4 to 6 digits.</string>
+    <string name="lock_setup_mismatch">The two PINs don\'t match yet. Type the same digits in both fields.</string>
+    <string name="lock_setup_biometrics">Unlock with fingerprint or face</string>
+    <string name="lock_setup_explains">ThoughtLog locks whenever you leave it for 2 minutes.</string>
 
     <!-- App lock (the real PIN and biometric lock come with task D1) -->
     <string name="lock_title">ThoughtLog is locked</string>
@@ -24,7 +87,8 @@
     <string name="journal_delete">Delete entry</string>
     <!-- TalkBack label for the Delete button; %1$s is the entry's date and time. -->
     <string name="journal_delete_entry_from">Delete entry from %1$s</string>
-    <string name="journal_empty">No entries yet. Your first entry will show up here.</string>
+    <!-- Empty state, wording from design doc section 13 -->
+    <string name="journal_empty">Your journal is empty. Write, take a photo of a page, or record a voice note &#8212; whatever is easiest.</string>
 
     <!-- Navigation: bottom tabs and the two top app bar icons -->
     <string name="nav_tab_journal">Journal</string>

@@ -4,11 +4,35 @@ import kotlinx.serialization.Serializable
 
 // Type-safe routes: each screen or tab is an object, so a wrong route does not compile.
 
-/** The welcome screen, shown first. */
+/** Onboarding: a nested graph with the six steps of design doc section 4, shown first. */
 @Serializable
 data object Onboarding
 
-/** The app lock, shown before the main area. */
+/** Step 1 of onboarding, and the first screen of the app. */
+@Serializable
+data object Welcome
+
+/** Step 2 of onboarding: sign in with a code sent by email. */
+@Serializable
+data object SignIn
+
+/** Step 3 of onboarding: the invite code from the therapist. */
+@Serializable
+data object InviteCode
+
+/** Step 4 of onboarding: three cards on how ThoughtLog works. */
+@Serializable
+data object HowItWorks
+
+/** Step 5 of onboarding: the participant notice. */
+@Serializable
+data object ParticipantNotice
+
+/** Step 6 of onboarding: the PIN for the app lock. */
+@Serializable
+data object SetAppLock
+
+/** The app lock. Nothing goes to it until task D1 brings the real lock. */
 @Serializable
 data object Lock
 
