@@ -5,7 +5,6 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
@@ -21,6 +20,9 @@ private const val TO_THE_END = 100_000f
  * The six onboarding steps with the test values of the fakes (README, "Onboarding"). It starts
  * on Welcome, as every launch does, and ends on the Journal. The steps are also on their own,
  * for tests that stop in the middle.
+ *
+ * Every tap goes through [press]: a step's buttons stand above the keyboard and move with it,
+ * and these steps tap right after they typed or changed the step.
  */
 fun AppRule.completeOnboarding() {
     passWelcome()
@@ -32,27 +34,27 @@ fun AppRule.completeOnboarding() {
 }
 
 fun AppRule.passWelcome() {
-    onNodeWithText(text(R.string.onboarding_get_started)).performClick()
+    onNodeWithText(text(R.string.onboarding_get_started)).press()
 }
 
 fun AppRule.passSignIn() {
     onNodeWithText(text(R.string.sign_in_email_label)).performTextInput("reader@example.com")
-    onNodeWithText(text(R.string.sign_in_send_code)).performClick()
+    onNodeWithText(text(R.string.sign_in_send_code)).press()
     onNodeWithText(text(R.string.sign_in_code_label)).performTextInput("123456")
-    onNodeWithText(text(R.string.sign_in_adult)).performScrollTo().performClick()
-    onNodeWithText(text(R.string.onboarding_continue)).performClick()
+    onNodeWithText(text(R.string.sign_in_adult)).performScrollTo().press()
+    onNodeWithText(text(R.string.onboarding_continue)).press()
 }
 
 fun AppRule.passInviteCode() {
     // The step has one field. Its label is also the step's heading, so the text finds two.
     onNode(hasSetTextAction()).performTextInput("TEST2026")
-    onNodeWithText(text(R.string.onboarding_continue)).performClick()
+    onNodeWithText(text(R.string.onboarding_continue)).press()
 }
 
 fun AppRule.passHowItWorks() {
-    onNodeWithText(text(R.string.how_next)).performClick()
-    onNodeWithText(text(R.string.how_next)).performClick()
-    onNodeWithText(text(R.string.onboarding_continue)).performClick()
+    onNodeWithText(text(R.string.how_next)).press()
+    onNodeWithText(text(R.string.how_next)).press()
+    onNodeWithText(text(R.string.onboarding_continue)).press()
 }
 
 fun AppRule.passParticipantNotice() {
@@ -61,13 +63,13 @@ fun AppRule.passParticipantNotice() {
     onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy ->
         scrollBy(0f, TO_THE_END)
     }
-    onNodeWithText(text(R.string.notice_accept)).performClick()
+    onNodeWithText(text(R.string.notice_accept)).press()
 }
 
 fun AppRule.passSetAppLock() {
     onNodeWithText(text(R.string.lock_setup_pin_label)).performTextInput("1234")
     onNodeWithText(text(R.string.lock_setup_confirm_label)).performTextInput("1234")
-    onNodeWithText(text(R.string.onboarding_continue)).performClick()
+    onNodeWithText(text(R.string.onboarding_continue)).press()
 }
 
 private fun AppRule.text(id: Int): String = activity.getString(id)

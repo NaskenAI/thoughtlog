@@ -19,9 +19,10 @@ Everything here is synthetic; no real patient data, no secrets.
 - Quality gates: `lint.xml` makes four accessibility checks and two hard-coded-text checks fail the
   build (they look at XML layouts and View code; Compose screens are checked by hand, see below),
   ktlint runs from Gradle, 37 unit tests run on the JVM (the journal ViewModel, the design
-  tokens and the four onboarding ViewModels), 35 instrumented tests run on the emulator (a
-  smoke test, the journal flow, nine navigation tests, five theme tests, seven component
-  tests and twelve onboarding tests; 34 on API 26, where one font test does not apply).
+  tokens and the four onboarding ViewModels), 39 instrumented tests run on the emulator (a
+  smoke test, the journal flow, three Journal tests at 200% font, nine navigation tests, five
+  theme tests, seven component tests and thirteen onboarding tests; 38 on API 26, where one
+  font test does not apply).
 - How the parts fit together and the accessibility plan: the two sections after "Package map".
 
 ## What you need
@@ -402,6 +403,13 @@ fake is a small hand-written stand-in for a real class.
   with its tab bar in a 360 x 640 dp frame at 200% font: the empty sentence and the last of
   five entries scroll clear of the New entry button, and New entry brings the entry field
   back and gives it the focus.
+- A press in a device test: a step's buttons stand above the keyboard and move with it, and a
+  touch at a point can miss a button that moves. So the onboarding helper does every tap
+  with `press()` (`Press.kt`), and `OnboardingFlowTest` does so for Next, Continue, Not
+  now, Privacy notice and Close. `press()` checks that the control is on screen and enabled,
+  then runs its click action, as TalkBack does. The tabs, Help, Back and New entry do not
+  move with the keyboard and get a real touch (`performClick()`); so does "Send code" in the
+  keyboard test, once the keyboard has stopped.
 - Proposed (C4, D5): the wrapper is tested against a mock web server; the idempotency key must
   be the same on a retry. Since C2 screens are found by test tags (`TestTags`).
 - Proposed (D1): the lock tests use a fake clock; the PIN exists only as a salted hash.

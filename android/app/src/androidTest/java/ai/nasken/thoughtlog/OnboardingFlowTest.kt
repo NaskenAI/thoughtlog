@@ -98,7 +98,7 @@ class OnboardingFlowTest {
             .onNodeWithText("Write, photograph a page or record your voice, as often as you like.")
             .assertIsDisplayed()
 
-        composeRule.onNodeWithText(text(R.string.how_next)).performClick()
+        composeRule.onNodeWithText(text(R.string.how_next)).press()
         card(2).assertIsDisplayed()
         composeRule
             .onNodeWithText(
@@ -107,7 +107,7 @@ class OnboardingFlowTest {
             )
             .assertIsDisplayed()
 
-        composeRule.onNodeWithText(text(R.string.how_next)).performClick()
+        composeRule.onNodeWithText(text(R.string.how_next)).press()
         card(3).assertIsDisplayed()
         composeRule
             .onNodeWithText(
@@ -153,7 +153,7 @@ class OnboardingFlowTest {
         composeRule.passHowItWorks()
         step(5).assertIsDisplayed()
 
-        composeRule.onNodeWithText("Not now").performClick()
+        composeRule.onNodeWithText("Not now").press()
         step(1).assertIsDisplayed()
 
         // Sign in starts empty again: with no email address, "Send code" is off.
@@ -169,10 +169,10 @@ class OnboardingFlowTest {
         composeRule.passHowItWorks()
         val placeholder = text(R.string.notice_privacy_placeholder)
 
-        composeRule.onNodeWithText("Privacy notice").performScrollTo().performClick()
+        composeRule.onNodeWithText("Privacy notice").performScrollTo().press()
         composeRule.onNodeWithText(placeholder).assertIsDisplayed()
 
-        composeRule.onNodeWithText(text(R.string.notice_privacy_close)).performClick()
+        composeRule.onNodeWithText(text(R.string.notice_privacy_close)).press()
         composeRule.onNodeWithText(placeholder).assertDoesNotExist()
         step(5).assertIsDisplayed()
     }
@@ -185,7 +185,7 @@ class OnboardingFlowTest {
         // Typed in lower case with a space: the field shows it as XXXX-XXXX in upper case.
         inviteField().performTextInput("abcd 2026")
         composeRule.onNodeWithText("ABCD-2026").assertIsDisplayed()
-        composeRule.onNodeWithText(text(R.string.onboarding_continue)).performClick()
+        composeRule.onNodeWithText(text(R.string.onboarding_continue)).press()
         composeRule
             .onNodeWithText(
                 "This code isn't valid or has expired. Ask your therapist for a new one.",
@@ -194,7 +194,7 @@ class OnboardingFlowTest {
 
         // Pasted with the hyphen.
         inviteField().performTextReplacement("LINK-2026")
-        composeRule.onNodeWithText(text(R.string.onboarding_continue)).performClick()
+        composeRule.onNodeWithText(text(R.string.onboarding_continue)).press()
         composeRule
             .onNodeWithText(
                 "You're already connected to Dr. Rao. End that connection in Me to connect " +
