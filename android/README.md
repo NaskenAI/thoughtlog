@@ -390,7 +390,10 @@ fake is a small hand-written stand-in for a real class.
   now", the privacy notice, both invite errors, Help, rotation) and `OnboardingScreensTest`
   (3: every step in light and dark at 100% and 200% font, the bar title in one line, "Accept"
   only after scrolling). `NavigationShellTest` and `JournalFlowTest` go through onboarding
-  with the shared helper `completeOnboarding()`.
+  with the shared helper `completeOnboarding()`. `JournalLargeFontTest` (3) shows the Journal
+  with its tab bar in a 360 x 640 dp frame at 200% font: the empty sentence and the last of
+  five entries scroll clear of the New entry button, and New entry brings the entry field
+  back and gives it the focus.
 - Proposed (C4, D5): the wrapper is tested against a mock web server; the idempotency key must
   be the same on a retry. Since C2 screens are found by test tags (`TestTags`).
 - Proposed (D1): the lock tests use a fake clock; the PIN exists only as a salted hash.
@@ -478,10 +481,11 @@ Each rule: how we build it, and how we check it. "Today" lines are true for the 
 
 - Build: sp for text, dp for layout. No fixed heights around text. Rows that do not fit stack
   vertically. Cards grow.
-- Today: the six onboarding steps scroll, so they reflow. One known gap since C3: on a small
-  phone (360 x 640 dp) at 200% font the Journal's empty-state sentence does not fit above the
-  tab bar, and the New entry button covers part of it. The Journal content does not scroll
-  yet; this is not fixed in C3.
+- Today: the six onboarding steps and the Journal scroll, so they reflow. The Journal is one
+  list: the entry field, Save, then the entries or the empty-state sentence. It ends with
+  free room as high as the New entry button plus the spacing above and below it, so on a
+  small phone (360 x 640 dp) at 200% font the last line can be scrolled clear of the button.
+  New entry scrolls back to the entry field before it moves the focus there.
 - Check: previews at font scale 2; the emulator with
   `adb shell settings put system font_scale 2.0` on a roughly 5-inch profile (for example
   Pixel 2, 1080 x 1920, with an API 36 image); screenshot tests later (C1).

@@ -2,6 +2,7 @@ package ai.nasken.thoughtlog.feature.journal
 
 import ai.nasken.thoughtlog.R
 import ai.nasken.thoughtlog.data.model.JournalEntry
+import ai.nasken.thoughtlog.ui.components.ComponentSizes
 import ai.nasken.thoughtlog.ui.components.NewEntryButton
 import ai.nasken.thoughtlog.ui.components.PrimaryButton
 import ai.nasken.thoughtlog.ui.components.ThoughtLogTopAppBar
@@ -10,6 +11,7 @@ import ai.nasken.thoughtlog.ui.theme.Spacing
 import ai.nasken.thoughtlog.ui.theme.ThoughtLogTheme
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -26,6 +29,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -38,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 
 /** Connects the screen to its ViewModel. Keep this thin so [JournalScreen] stays previewable. */
 @Composable
@@ -68,6 +73,8 @@ fun JournalScreen(
     // screen: it gets the focus and the keyboard opens.
     val entryField = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     Scaffold(
         modifier = modifier.testTag(TestTags.JOURNAL_SCREEN),
         topBar = {
@@ -80,48 +87,63 @@ fun JournalScreen(
         floatingActionButton = {
             NewEntryButton(
                 onClick = {
-                    entryField.requestFocus()
-                    keyboard?.show()
+                    scope.launch {
+                        // The entry field is the first item of the list, and a lazy list drops
+                        // an item that is scrolled out of sight. Asking a field that is not
+                        // there for the focus throws. So first back to the start.
+                        listState.scrollToItem(0)
+                        entryField.requestFocus()
+                        keyboard?.show()
+                    }
                 },
             )
         },
     ) { innerPadding ->
-        Column(
+        // One list for everything under the top bar, so at a large font all of it can be
+        // scrolled into sight. The list ends with free room as high as the New entry button
+        // plus the space above and below it: the last line can be scrolled clear of the button.
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .padding(horizontal = Spacing.m),
+            state = listState,
+            contentPadding = PaddingValues(
+                bottom = Spacing.m + ComponentSizes.NewEntryButtonHeight + Spacing.m,
+            ),
         ) {
-            OutlinedTextField(
-                value = uiState.draft,
-                onValueChange = onDraftChanged,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(entryField),
-                label = { Text(stringResource(R.string.journal_draft_label)) },
-                supportingText = {
-                    Text(stringResource(R.string.journal_chars_left, uiState.remainingChars))
-                },
-                minLines = 3,
-            )
-            Spacer(Modifier.height(Spacing.s))
-            PrimaryButton(
-                text = stringResource(R.string.journal_save),
-                onClick = onSave,
-                enabled = uiState.canSave,
-            )
-            Spacer(Modifier.height(Spacing.m))
-            if (uiState.entries.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.journal_empty),
-                    style = MaterialTheme.typography.bodyMedium,
+            item {
+                OutlinedTextField(
+                    value = uiState.draft,
+                    onValueChange = onDraftChanged,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(entryField),
+                    label = { Text(stringResource(R.string.journal_draft_label)) },
+                    supportingText = {
+                        Text(stringResource(R.string.journal_chars_left, uiState.remainingChars))
+                    },
+                    minLines = 3,
                 )
+                Spacer(Modifier.height(Spacing.s))
+                PrimaryButton(
+                    text = stringResource(R.string.journal_save),
+                    onClick = onSave,
+                    enabled = uiState.canSave,
+                )
+                Spacer(Modifier.height(Spacing.m))
+            }
+            if (uiState.entries.isEmpty()) {
+                item {
+                    Text(
+                        text = stringResource(R.string.journal_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
             } else {
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
-                    items(uiState.entries, key = { it.id }) { entry ->
-                        EntryCard(entry = entry, onDelete = { onDelete(entry.id) })
-                        Spacer(Modifier.height(Spacing.s))
-                    }
+                items(uiState.entries, key = { it.id }) { entry ->
+                    EntryCard(entry = entry, onDelete = { onDelete(entry.id) })
+                    Spacer(Modifier.height(Spacing.s))
                 }
             }
         }
