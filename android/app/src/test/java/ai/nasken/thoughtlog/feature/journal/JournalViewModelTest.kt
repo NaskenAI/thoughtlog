@@ -1,16 +1,10 @@
 package ai.nasken.thoughtlog.feature.journal
 
-import ai.nasken.thoughtlog.data.model.DataError
-import ai.nasken.thoughtlog.data.model.DataResult
 import ai.nasken.thoughtlog.data.model.JournalEntry
-import ai.nasken.thoughtlog.data.repository.EntryRepository
-import kotlinx.coroutines.CompletableDeferred
+import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -20,14 +14,22 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 
-/** Pure JVM tests (DoD: ViewModel unit tests). No Android framework, no Hilt. */
+/**
+ * Pure JVM tests (DoD: ViewModel unit tests). No Android framework, no Hilt. The clock is a
+ * test clock: 3 March 2026, 9:40 pm in India (16:10 UTC). All texts are test texts.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 class JournalViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
+    private val clock = TestClock(Instant.parse("2026-03-03T16:10:00Z"), ZoneId.of("Asia/Kolkata"))
     private lateinit var repository: FakeEntryRepository
     private lateinit var viewModel: JournalViewModel
 
@@ -35,75 +37,12 @@ class JournalViewModelTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         repository = FakeEntryRepository()
-        viewModel = JournalViewModel(repository)
+        viewModel = JournalViewModel(repository, clock, SavedStateHandle())
     }
 
     @After
     fun tearDown() {
         Dispatchers.resetMain()
-    }
-
-    @Test
-    fun `blank draft cannot be saved`() = runTest {
-        backgroundScope.launch { viewModel.uiState.collect() }
-
-        viewModel.onDraftChanged("   ")
-        advanceUntilIdle()
-
-        assertFalse(viewModel.uiState.value.canSave)
-    }
-
-    @Test
-    fun `typing a draft enables save`() = runTest {
-        backgroundScope.launch { viewModel.uiState.collect() }
-
-        viewModel.onDraftChanged("First thought")
-        advanceUntilIdle()
-
-        assertTrue(viewModel.uiState.value.canSave)
-    }
-
-    @Test
-    fun `save adds the entry on top and clears the draft`() = runTest {
-        backgroundScope.launch { viewModel.uiState.collect() }
-
-        viewModel.onDraftChanged("First thought")
-        viewModel.saveDraft()
-        viewModel.onDraftChanged("Second thought")
-        viewModel.saveDraft()
-        advanceUntilIdle()
-
-        val state = viewModel.uiState.value
-        assertEquals(listOf("Second thought", "First thought"), state.entries.map { it.text })
-        assertEquals("", state.draft)
-    }
-
-    @Test
-    fun `draft is cut at the character limit`() = runTest {
-        backgroundScope.launch { viewModel.uiState.collect() }
-
-        viewModel.onDraftChanged("x".repeat(JournalEntry.MAX_TEXT_LENGTH + 5))
-        advanceUntilIdle()
-
-        assertEquals(JournalEntry.MAX_TEXT_LENGTH, viewModel.uiState.value.draft.length)
-        assertEquals(0, viewModel.uiState.value.remainingChars)
-    }
-
-    @Test
-    fun `delete removes only that entry`() = runTest {
-        backgroundScope.launch { viewModel.uiState.collect() }
-
-        viewModel.onDraftChanged("Keep me")
-        viewModel.saveDraft()
-        viewModel.onDraftChanged("Delete me")
-        viewModel.saveDraft()
-        advanceUntilIdle()
-        val toDelete = viewModel.uiState.value.entries.first { it.text == "Delete me" }
-
-        viewModel.deleteEntry(toDelete.id)
-        advanceUntilIdle()
-
-        assertEquals(listOf("Keep me"), viewModel.uiState.value.entries.map { it.text })
     }
 
     @Test
@@ -123,108 +62,133 @@ class JournalViewModelTest {
     fun `a journal with an entry does not show the empty sentence`() = runTest {
         backgroundScope.launch { viewModel.uiState.collect() }
 
-        viewModel.onDraftChanged("First thought")
-        viewModel.saveDraft()
+        repository.entries.value = listOf(entry("a", "2026-03-03T16:00:00Z"))
         advanceUntilIdle()
 
         assertFalse(viewModel.uiState.value.showsEmptyState)
     }
 
     @Test
-    fun `a save that fails keeps the typed text and adds no entry`() = runTest {
+    fun `entries show under Today, Yesterday and a date, newest first`() = runTest {
         backgroundScope.launch { viewModel.uiState.collect() }
-        repository.storageFails = true
 
-        viewModel.onDraftChanged("First thought")
-        viewModel.saveDraft()
+        repository.entries.value = listOf(
+            entry("a", "2026-03-03T16:00:00Z"),
+            entry("b", "2026-03-03T09:00:00Z"),
+            entry("c", "2026-03-02T09:00:00Z"),
+            entry("d", "2026-02-23T09:00:00Z"),
+        )
         advanceUntilIdle()
 
-        assertEquals("First thought", viewModel.uiState.value.draft)
-        assertEquals(emptyList<JournalEntry>(), viewModel.uiState.value.entries)
-
-        // The same text can be saved once the storage works again.
-        repository.storageFails = false
-        viewModel.saveDraft()
-        advanceUntilIdle()
-
-        assertEquals(listOf("First thought"), viewModel.uiState.value.entries.map { it.text })
-        assertEquals("", viewModel.uiState.value.draft)
-    }
-
-    @Test
-    fun `a second Save while the first is still being stored adds no second entry`() = runTest {
-        backgroundScope.launch { viewModel.uiState.collect() }
-        val stored = CompletableDeferred<Unit>()
-        repository.waitsFor = stored
-        viewModel.onDraftChanged("First thought")
-
-        viewModel.saveDraft()
-        viewModel.saveDraft()
-        stored.complete(Unit)
-        advanceUntilIdle()
-
-        assertEquals(listOf("First thought"), viewModel.uiState.value.entries.map { it.text })
-        assertEquals("", viewModel.uiState.value.draft)
-
-        // The next entry can be saved as usual.
-        repository.waitsFor = null
-        viewModel.onDraftChanged("Second thought")
-        viewModel.saveDraft()
-        advanceUntilIdle()
-
+        val days = viewModel.uiState.value.days
         assertEquals(
-            listOf("Second thought", "First thought"),
-            viewModel.uiState.value.entries.map { it.text },
+            listOf(DayLabel.Today, DayLabel.Yesterday, DayLabel.Date),
+            days.map { it.label },
+        )
+        assertEquals(
+            listOf(listOf("a", "b"), listOf("c"), listOf("d")),
+            days.map { day -> day.entries.map { it.id } },
         )
     }
 
     @Test
-    fun `a delete that fails keeps the entry`() = runTest {
+    fun `after midnight an entry of today is under Yesterday`() = runTest {
         backgroundScope.launch { viewModel.uiState.collect() }
-        viewModel.onDraftChanged("Keep me")
-        viewModel.saveDraft()
+        repository.entries.value = listOf(entry("a", "2026-03-03T16:00:00Z"))
         advanceUntilIdle()
-        repository.storageFails = true
+        assertEquals(listOf(DayLabel.Today), viewModel.uiState.value.days.map { it.label })
 
-        viewModel.deleteEntry(viewModel.uiState.value.entries.single().id)
+        // 19:00 UTC is half past midnight in India: the next day has begun.
+        clock.now = Instant.parse("2026-03-03T19:00:00Z")
+        viewModel.onResumed()
         advanceUntilIdle()
 
-        assertEquals(listOf("Keep me"), viewModel.uiState.value.entries.map { it.text })
+        assertEquals(listOf(DayLabel.Yesterday), viewModel.uiState.value.days.map { it.label })
     }
-}
 
-/** In-memory fake so the test never touches Hilt or storage. */
-private class FakeEntryRepository : EntryRepository {
-    private val entries = MutableStateFlow<List<JournalEntry>>(emptyList())
-    private var nextId = 1
+    @Test
+    fun `a new time zone of the phone groups the entries anew`() = runTest {
+        backgroundScope.launch { viewModel.uiState.collect() }
+        // In India these two are on two days: 10:30 pm on 3 March and 0:30 am on 4 March.
+        repository.entries.value = listOf(
+            entry("late", "2026-03-03T19:00:00Z"),
+            entry("early", "2026-03-03T17:00:00Z"),
+        )
+        clock.now = Instant.parse("2026-03-03T20:00:00Z")
+        viewModel.onResumed()
+        advanceUntilIdle()
+        assertEquals(
+            listOf(DayLabel.Today, DayLabel.Yesterday),
+            viewModel.uiState.value.days.map { it.label },
+        )
 
-    /** While set, a save does not finish before it is completed: a slow storage. */
-    var waitsFor: CompletableDeferred<Unit>? = null
+        // On a clock in UTC both are on 3 March, and so is "now".
+        clock.zoneId = ZoneOffset.UTC
+        viewModel.onResumed()
+        advanceUntilIdle()
 
-    /** While true every write fails, as on a phone whose storage is full. */
-    var storageFails = false
+        val days = viewModel.uiState.value.days
+        assertEquals(listOf(DayLabel.Today), days.map { it.label })
+        assertEquals(listOf("late", "early"), days.single().entries.map { it.id })
+    }
 
-    override fun observeEntries(): Flow<List<JournalEntry>> = entries
+    @Test
+    fun `New entry opens the chooser and closing it closes it`() = runTest {
+        backgroundScope.launch { viewModel.uiState.collect() }
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.chooserOpen)
 
-    override suspend fun addEntry(text: String): DataResult<JournalEntry> {
-        waitsFor?.await()
-        if (storageFails) return DataResult.Failure(DataError.Storage)
-        val entry = JournalEntry(
-            id = "entry-${nextId++}",
-            text = text,
-            writtenAtEpochMillis = 0L,
+        viewModel.onNewEntry()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.chooserOpen)
+
+        viewModel.onChooserClosed()
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.chooserOpen)
+    }
+
+    @Test
+    fun `an open chooser comes back from the saved state`() = runTest {
+        val savedState = SavedStateHandle()
+        JournalViewModel(repository, clock, savedState).onNewEntry()
+
+        // What Android does after it ended the app in the background: a new ViewModel, the
+        // same saved state.
+        val restored = JournalViewModel(repository, clock, savedState)
+        backgroundScope.launch { restored.uiState.collect() }
+        advanceUntilIdle()
+
+        assertTrue(restored.uiState.value.chooserOpen)
+    }
+
+    @Test
+    fun `a saved entry gives the Saved message until the screen has shown it`() = runTest {
+        backgroundScope.launch { viewModel.uiState.collect() }
+        advanceUntilIdle()
+        assertNull(viewModel.uiState.value.message)
+
+        viewModel.onEntrySaved()
+        advanceUntilIdle()
+        assertEquals(JournalMessage.Saved, viewModel.uiState.value.message)
+
+        viewModel.onMessageShown()
+        advanceUntilIdle()
+        assertNull(viewModel.uiState.value.message)
+    }
+
+    private fun entry(
+        id: String,
+        writtenAt: String,
+    ): JournalEntry {
+        val millis = Instant.parse(writtenAt).toEpochMilli()
+        return JournalEntry(
+            id = id,
+            text = "Test entry $id",
+            writtenAtEpochMillis = millis,
             isPrivate = false,
             mood = null,
-            createdAtEpochMillis = 0L,
-            updatedAtEpochMillis = 0L,
+            createdAtEpochMillis = millis,
+            updatedAtEpochMillis = millis,
         )
-        entries.update { current -> listOf(entry) + current }
-        return DataResult.Success(entry)
-    }
-
-    override suspend fun deleteEntry(id: String): DataResult<Unit> {
-        if (storageFails) return DataResult.Failure(DataError.Storage)
-        entries.update { current -> current.filterNot { it.id == id } }
-        return DataResult.Success(Unit)
     }
 }

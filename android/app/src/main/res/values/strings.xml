@@ -81,16 +81,54 @@
     <string name="lock_body">Unlock to open your journal.</string>
     <string name="lock_unlock">Unlock</string>
 
-    <!-- Journal -->
+    <!-- Journal home (task D3, design doc section 5) -->
     <string name="journal_title">Journal</string>
-    <string name="journal_draft_label">What is on your mind?</string>
-    <string name="journal_chars_left">%1$d characters left</string>
-    <string name="journal_save">Save entry</string>
-    <string name="journal_delete">Delete entry</string>
-    <!-- TalkBack label for the Delete button; %1$s is the entry's date and time. -->
-    <string name="journal_delete_entry_from">Delete entry from %1$s</string>
     <!-- Empty state, wording from design doc section 13 -->
     <string name="journal_empty">Your journal is empty. Write, take a photo of a page, or record a voice note &#8212; whatever is easiest.</string>
+    <!-- The snackbar after an entry was saved: design doc section 6.1 -->
+    <string name="journal_saved">Saved</string>
+
+    <!--
+      Write (task D3, design doc section 6.1). The design doc gives "New entry", "Save",
+      "Change", the placeholder, "Discard this entry?", "Mood" and "Keep private". The others
+      are proposals (docs/questions-android.md, row 33).
+    -->
+    <string name="write_title">New entry</string>
+    <!-- TalkBack label of Close in the top app bar. -->
+    <string name="write_close">Close new entry</string>
+    <string name="write_save">Save</string>
+    <!-- TalkBack label of Save. -->
+    <string name="write_save_label">Save entry</string>
+    <!-- The line under the bar, before "Change": %1$s is the day, %2$s the time. -->
+    <string name="write_when">%1$s, %2$s &#183;</string>
+    <string name="write_change">Change</string>
+    <!-- TalkBack: what a tap on that line does. -->
+    <string name="write_change_label">Change date and time</string>
+    <string name="write_placeholder">Write anything. One line is enough.</string>
+    <!-- The counter near the limit: %1$d is the number of characters left. -->
+    <plurals name="write_chars_left">
+        <item quantity="one">%1$d character left</item>
+        <item quantity="other">%1$d characters left</item>
+    </plurals>
+    <!-- %1$,d is the number of characters too many, %2$,d the limit. -->
+    <plurals name="write_over_limit">
+        <item quantity="one">This entry is %1$,d character over the limit of %2$,d. Shorten it to save.</item>
+        <item quantity="other">This entry is %1$,d characters over the limit of %2$,d. Shorten it to save.</item>
+    </plurals>
+    <string name="write_mood">Mood</string>
+    <!-- The Mood chip once a mood is chosen: %1$s is the mood word. -->
+    <string name="write_mood_chosen">Mood: %1$s</string>
+    <!-- TalkBack: what a tap on the Mood chip does. -->
+    <string name="write_mood_label">Choose mood</string>
+    <!-- The last choice of the mood dialog: it takes the mood off again. -->
+    <string name="write_mood_none">No mood</string>
+    <string name="write_keep_private">Keep private</string>
+    <string name="write_discard_title">Discard this entry?</string>
+    <string name="write_discard_text">What you wrote will not be saved.</string>
+    <string name="write_discard_confirm">Discard</string>
+    <string name="write_discard_dismiss">Keep writing</string>
+    <!-- Shown in the time picker when the chosen day and time have not come yet. -->
+    <string name="write_time_in_future">This time is in the future. Choose an earlier time.</string>
 
     <!-- Navigation: bottom tabs and the two top app bar icons -->
     <string name="nav_tab_journal">Journal</string>
@@ -164,7 +202,8 @@
     <string name="badge_edited_by_you">Edited by you</string>
     <string name="badge_added_by_you">Added by you</string>
 
-    <!-- The confirmation dialog and the New entry button -->
+    <!-- The dialogs and the New entry button -->
     <string name="dialog_cancel">Cancel</string>
+    <string name="dialog_ok">OK</string>
     <string name="fab_new_entry">New entry</string>
 </resources>
