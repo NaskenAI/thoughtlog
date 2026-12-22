@@ -35,7 +35,10 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class OnboardingFlowTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val clearStoredData = ClearStoredDataRule()
+
+    @get:Rule(order = 1)
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
@@ -76,12 +79,12 @@ class OnboardingFlowTest {
         // Design doc section 4: an empty Journal with the sentence of section 13 and the New
         // entry button.
         composeRule.onNodeWithTag(TestTags.JOURNAL_SCREEN).assertIsDisplayed()
-        composeRule
-            .onNodeWithText(
-                "Your journal is empty. Write, take a photo of a page, or record a voice " +
-                    "note \u2014 whatever is easiest.",
-            )
-            .assertIsDisplayed()
+        val emptyJournal =
+            "Your journal is empty. Write, take a photo of a page, or record a voice " +
+                "note \u2014 whatever is easiest."
+        // The sentence shows once the database has said that there are no entries (task D2).
+        composeRule.waitUntilShown(emptyJournal)
+        composeRule.onNodeWithText(emptyJournal).assertIsDisplayed()
         newEntryButton().assertIsDisplayed()
     }
 

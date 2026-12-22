@@ -5,26 +5,23 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnySibling
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,7 +32,10 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class NavigationShellTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val clearStoredData = ClearStoredDataRule()
+
+    @get:Rule(order = 1)
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
@@ -170,34 +170,35 @@ class NavigationShellTest {
         enterMainArea()
         val oldestNote = "Note 1"
 
-        try {
-            for (number in 1..NOTE_COUNT) {
-                composeRule.onNode(hasSetTextAction()).performTextInput("Note $number")
-                composeRule.onNodeWithText(text(R.string.journal_save)).performClick()
-            }
-            // Go to the top of the list first. The list has item keys, so it keeps the entry
-            // that was first on screen in its place: a new entry goes above the visible part,
-            // and after the saves the list still shows the oldest notes.
-            composeRule.onNode(hasScrollToNodeAction()).performScrollToIndex(0)
-            composeRule.onNodeWithText("Note $NOTE_COUNT").assertIsDisplayed()
-            // At the top the oldest entry must be below the screen edge. If it is not, the
-            // list is too short for this test to prove anything.
-            assertFalse(isOnScreen(oldestNote))
-
-            composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(oldestNote))
-            composeRule.onNodeWithText(oldestNote).assertIsDisplayed()
-
-            tab(R.string.nav_tab_summaries).performClick()
-            tab(R.string.nav_tab_journal).performClick()
-            composeRule.onNodeWithText(oldestNote).assertIsDisplayed()
-
-            composeRule.activityRule.scenario.recreate()
-            composeRule.onNodeWithText(oldestNote).assertIsDisplayed()
-        } finally {
-            // The journal store is one object for the whole test run. Leave it empty also
-            // when a check above fails, or JournalFlowTest fails after this test.
-            deleteAllEntries()
+        for (number in 1..NOTE_COUNT) {
+            composeRule.saveEntry("Note $number")
         }
+        // Go to the top of the list first. The list has item keys, so it keeps the entry
+        // that was first on screen in its place: a new entry goes above the visible part,
+        // and after the saves the list still shows the oldest notes.
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToIndex(0)
+        // The list comes from the database, a moment after the last save.
+        composeRule.waitUntilShown("Note $NOTE_COUNT")
+        composeRule.onNodeWithText("Note $NOTE_COUNT").assertIsDisplayed()
+        // At the top the oldest entry must be below the screen edge. If it is not, the
+        // list is too short for this test to prove anything.
+        assertFalse(isOnScreen(oldestNote))
+
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(oldestNote))
+        composeRule.onNodeWithText(oldestNote).assertIsDisplayed()
+
+        tab(R.string.nav_tab_summaries).performClick()
+        tab(R.string.nav_tab_journal).performClick()
+        composeRule.onNodeWithText(oldestNote).assertIsDisplayed()
+
+        composeRule.activityRule.scenario.recreate()
+        composeRule.onNodeWithText(oldestNote).assertIsDisplayed()
+
+        // Until task D2 this was a clean-up in a finally block: the entries were one object in
+        // memory for the whole test run. Now ClearStoredDataRule empties the database before
+        // every test, and this is a check of its own: twelve deletes end on the empty Journal.
+        deleteAllNotes()
+        composeRule.waitUntilShown(text(R.string.journal_empty))
         composeRule.onNodeWithText(text(R.string.journal_empty)).assertIsDisplayed()
     }
 
@@ -239,21 +240,26 @@ class NavigationShellTest {
         return exists && composeRule.onNodeWithText(text).isDisplayed()
     }
 
-    private fun deleteAllEntries() {
+    /**
+     * Deletes the notes one by one, newest first, each with the Delete button of its own card.
+     * A delete runs in the database, so the next one waits until the card is gone.
+     */
+    private fun deleteAllNotes() {
         val deleteLabelStart = text(R.string.journal_delete_entry_from).substringBefore("%1\$s")
-        var deleted = 0
-        while (deleteButtons(deleteLabelStart).fetchSemanticsNodes().isNotEmpty()) {
-            // A wrong tap must not loop for ever.
-            assertTrue("More Delete taps than entries", deleted < NOTE_COUNT)
-            // Go to the top first, so the first Delete button is fully on screen.
+        for (number in NOTE_COUNT downTo 1) {
+            val note = "Note $number"
+            // Go to the top first: the newest note that is left is the first card there, so
+            // its Delete button is fully on screen.
             composeRule.onNode(hasScrollToNodeAction()).performScrollToIndex(0)
-            deleteButtons(deleteLabelStart).onFirst().performClick()
-            deleted++
+            composeRule
+                .onNode(
+                    hasContentDescription(deleteLabelStart, substring = true) and
+                        hasAnySibling(hasText(note)),
+                )
+                .performClick()
+            composeRule.waitUntilGone(note)
         }
     }
-
-    private fun deleteButtons(labelStart: String) =
-        composeRule.onAllNodesWithContentDescription(labelStart, substring = true)
 
     private fun text(id: Int): String = composeRule.activity.getString(id)
 

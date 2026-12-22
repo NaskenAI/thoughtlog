@@ -1,5 +1,7 @@
 package ai.nasken.thoughtlog.data.repository
 
+import ai.nasken.thoughtlog.data.model.DataError
+import ai.nasken.thoughtlog.data.model.DataResult
 import ai.nasken.thoughtlog.data.model.JournalEntry
 import kotlinx.coroutines.flow.Flow
 
@@ -12,8 +14,13 @@ interface EntryRepository {
     /** All entries, newest first. Emits again whenever the list changes. */
     fun observeEntries(): Flow<List<JournalEntry>>
 
-    /** Saves a new entry. [text]: non-blank, at most [JournalEntry.MAX_TEXT_LENGTH] characters. */
-    suspend fun addEntry(text: String): JournalEntry
+    /**
+     * Saves a new entry about this moment. [text]: non-blank, at most
+     * [JournalEntry.MAX_TEXT_LENGTH] characters. The result is [DataError.Storage] when the
+     * phone could not store it.
+     */
+    suspend fun addEntry(text: String): DataResult<JournalEntry>
 
-    suspend fun deleteEntry(id: Long)
+    /** Deletes the entry with this [id]. An id that is not there is not an error. */
+    suspend fun deleteEntry(id: String): DataResult<Unit>
 }
