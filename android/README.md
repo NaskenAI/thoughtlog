@@ -1,7 +1,7 @@
 # ThoughtLog - patient Android app
 
 Task Set 1 so far: the project skeleton (milestone A), the navigation shell (task C2), the
-design system (task C1) and onboarding (task C3).
+design system (task C1), onboarding (task C3) and the local database (task D2).
 Everything here is synthetic; no real patient data, no secrets.
 
 ## What is in here
@@ -11,18 +11,20 @@ Everything here is synthetic; no real patient data, no secrets.
   Help opens from the top app bar of every step and every tab. Onboarding runs on fakes, and
   every launch starts at Welcome. The Lock screen is a placeholder that nothing opens until
   task D1; Summaries and Me show their empty states.
-- Journal: type an entry (10,000 character cap), save, delete. Entries live in memory only.
+- Journal: type an entry (10,000 character cap), save, delete. Entries are kept in a Room
+  database in the app's private storage (see "Local storage").
   The New entry button moves the focus to the entry field and opens the keyboard, until task
   D3 brings the Write screen.
 - Security already on: `FLAG_SECURE` on the window, `allowBackup=false`, backup and
-  data-extraction rules that exclude everything.
+  data-extraction rules that exclude everything (tested since task D2).
 - Quality gates: `lint.xml` makes four accessibility checks and two hard-coded-text checks fail the
   build (they look at XML layouts and View code; Compose screens are checked by hand, see below),
-  ktlint runs from Gradle, 37 unit tests run on the JVM (the journal ViewModel, the design
-  tokens and the four onboarding ViewModels), 39 instrumented tests run on the emulator (a
-  smoke test, the journal flow, three Journal tests at 200% font, nine navigation tests, five
-  theme tests, seven component tests and thirteen onboarding tests; 38 on API 26, where one
-  font test does not apply).
+  ktlint runs from Gradle, 53 unit tests run on the JVM (the journal ViewModel, the entry
+  repository, the design tokens and the four onboarding ViewModels), 52 instrumented tests run
+  on the emulator (a smoke test, two journal flow tests, three Journal tests at 200% font, nine
+  navigation tests, five theme tests, seven component tests, fourteen onboarding tests, five
+  database tests, two storage tests and four backup-rule tests; 51 on API 26, where one font
+  test does not apply).
 - How the parts fit together and the accessibility plan: the two sections after "Package map".
 
 ## What you need
@@ -51,12 +53,15 @@ Everything here is synthetic; no real patient data, no secrets.
 | Kotlin serialization plugin | 2.2.10 | the Kotlin version; needed for the typed routes |
 | kotlinx-serialization-core | 1.7.3 | the version Navigation 2.10.2 already resolves |
 | Lifecycle | 2.11.0 | |
+| Room | 2.8.5 | `room-runtime` and `room-compiler` (KSP), since task D2; brings androidx.sqlite 2.6.2 |
 | ktlint CLI | 1.8.0 | `android_studio` code style (see `.editorconfig`) |
 | minSdk / targetSdk / compileSdk | 26 / 36 / 37 | task doc says compileSdk 36, see below |
 
 These are the versions Gradle really resolved on the first green build (2026-11-20, checked
 with `buildEnvironment` and `:app:dependencies`). The Compose row was corrected in task C1
-(`:app:dependencies`, 2026-12-18).
+(`:app:dependencies`, 2026-12-18). Room came in with task D2 (`:app:dependencies` before and
+after, 2026-12-22): it moved one library that was already there,
+`androidx.annotation:annotation-experimental`, from 1.4.1 to 1.5.0, and no other version.
 
 Deviation from the task doc: `compileSdk` is 37, not 36. Current Compose and `androidx.hilt`
 artifacts require 37. `targetSdk` stays 36 as asked. Logged as question #12 in
@@ -84,7 +89,9 @@ adb uninstall ai.nasken.thoughtlog.debug    # needed on API 26, harmless elsewhe
 On the API 26 emulator the test runner cannot install over a copy of the app that is
 already there, so uninstall first. Then check the number of tests in
 `app\build\reports\androidTests\connected\debug\index.html`: Gradle prints
-`BUILD SUCCESSFUL` even when no test ran.
+`BUILD SUCCESSFUL` even when no test ran. Since task D2 `testOptions` in
+`app/build.gradle.kts` has `animationsDisabled = true`, which asks Gradle to switch the
+emulator's animations off for these tests.
 
 The app must start on API 26 and on API 36 (DoD).
 
@@ -108,13 +115,16 @@ ai.nasken.thoughtlog
   feature/summaries      SummariesScreen (empty state)
   feature/me             MeScreen (placeholder sentence)
   feature/help           HelpScreen (crisis contacts as fixed text)
-  data/model             JournalEntry
-  data/repository        EntryRepository (interface), InMemoryEntryRepository; SignInRepository
+  data/model             JournalEntry; DataResult and DataError (what a call that can fail
+                         gives back)
+  data/repository        EntryRepository (interface), RoomEntryRepository; SignInRepository
                          and InviteRepository (interfaces) with their fakes for task set 1
-  data/local             InMemoryEntryStore (milestone D replaces it with private storage)
+  data/local             the Room database (see "Local storage"): ThoughtLogDatabase,
+                         EntryEntity and EntryDao, DraftEntity and DraftDao
   data/remote            ThoughtLogApi placeholder (generated from OpenAPI in C4)
-  security               ScreenSecurity (FLAG_SECURE helper)
-  di                     AppModule (Hilt bindings)
+  security               ScreenSecurity (FLAG_SECURE helper), DeviceLock (has the phone a
+                         screen lock?)
+  di                     AppModule (Hilt bindings), DatabaseModule (builds the database)
 ```
 
 `data/model` is one folder more than the task doc's layout; it keeps the entity out of the
@@ -149,9 +159,9 @@ repository package so storage and API code can both use it.
   is a heading in the content, where it can wrap at 200% font. Back goes to the step before,
   Back on Welcome leaves the app, Help opens from every step. After step 6 comes the Journal,
   and the six steps are gone from the back stack.
-- Every launch starts at Welcome: task set 1 stores no onboarding progress. Tasks D1 (lock)
-  and D2 (storage) store it; until then nothing opens the Lock screen (row 28 of
-  `../docs/questions-android.md`).
+- Every launch starts at Welcome: no onboarding progress is stored yet. Task D2 stores the
+  journal only. Task D1 (the lock) decides how the app starts; until then nothing opens the
+  Lock screen (row 28 of `../docs/questions-android.md`).
 - Sign in and the invite code run on fakes behind `SignInRepository` and `InviteRepository`
   (bound in `AppModule`). Test values: any well-formed email address gets a code; any 6
   digits except `000000` are accepted; the invite code `TEST2026` connects, `LINK2026` answers
@@ -170,6 +180,11 @@ repository package so storage and API code can both use it.
 - Set app lock: a PIN of 4 to 6 digits, typed twice, and the fingerprint or face switch (only
   its state; task D1 adds the prompt and the lock itself). The PIN is never stored and never
   put in `SavedStateHandle`.
+- The screen-lock notice (task D2): on a phone without a screen lock the Set app lock step
+  begins with a notice that suggests setting one, because Android protects what the app
+  stores with that lock. The step asks `DeviceLock` (Android's
+  `KeyguardManager.isDeviceSecure`) when it opens and each time the patient comes back to
+  it. The sentence is a proposal (row 30).
 - State: each step with fields has a ViewModel that writes them to `SavedStateHandle`, so they
   come back after a rotation and after Android ended the app in the background. The PIN is
   the exception: its two fields come back empty, on purpose. The card on show is kept by the
@@ -186,6 +201,47 @@ repository package so storage and API code can both use it.
 - After onboarding the Journal shows the empty-state sentence of design doc section 13 and the
   New entry button. Until task D3 brings the Write screen, New entry moves the focus to the
   entry field on the Journal and opens the keyboard.
+
+## Local storage (task D2)
+
+- The journal is in a Room database, `thoughtlog.db`, in the app's private `databases`
+  folder. Room puts it there by default, and the app writes journal data nowhere else. The
+  app does not encrypt the file (decision D24): Android encrypts app storage on phones with
+  a screen lock, and its sandbox keeps other apps out. That is why onboarding suggests a
+  screen lock (see "Onboarding").
+- Two tables. `entries`: `id` (a UUID made on the phone), `text`, `written_at` (the moment
+  the entry is about), `is_private`, `mood_rating` (1 to 5, or empty), `created_at`,
+  `updated_at`. `draft`: the one unsaved entry, at most one row; nothing writes it before the
+  Write screen (task D3). All times are UTC epoch milliseconds. What sync needs comes with
+  task D5.
+- `EntryRepository` is still the only door. `RoomEntryRepository` stands behind it
+  (`AppModule`), and the JVM tests use fakes. A new entry is about the moment it is saved,
+  not private and without a mood: the Journal of today sets nothing else.
+- The schema: `exportSchema` is on, and the build writes
+  `app/schemas/ai.nasken.thoughtlog.data.local.ThoughtLogDatabase/1.json`. The file is in git.
+  A later change to a table: raise `version`, add a `Migration` to the builder in
+  `DatabaseModule`, commit the new JSON file, and test the migration against both files (that
+  needs `room-testing`, which is not added yet). There is no destructive fallback: a version
+  without a migration fails, it never empties the journal.
+- Nothing is backed up or moved to another phone (decision D25). `android:allowBackup` is
+  false, and both rule files exclude every domain: `backup_rules.xml` for Auto Backup on
+  Android 8 to 11, `data_extraction_rules.xml` for cloud backup and device transfer on
+  Android 12 and later. Since D2 they also name the four `device_` domains (the storage that
+  can be read before the first unlock); the app keeps nothing there. `BackupRulesTest` reads
+  the flag, the manifest and both rule files from the installed app. It does not run a
+  backup or a transfer.
+- `LocalStorageTest` saves one entry in the real app and then reads the app's files. The
+  only SQLite file in the private folder, the device-protected folder and the app's external
+  folders is `thoughtlog.db`, and the entry text is in no file outside the `databases`
+  folder. That covers `shared_prefs` and `files/datastore`; the app has neither yet. Sign-in
+  tokens (task D5) and the PIN hash (task D1) do not exist yet.
+- To try it: save an entry, close the app from the recent-apps screen, open it again and go
+  through the six steps. The entry is on the Journal. (The steps come again because no
+  onboarding progress is stored yet.)
+- Debug builds have `StoredDataEntryPoint` (`src/debug`), a Hilt entry point that hands the
+  database to `ClearStoredDataRule`. It cannot stand next to the tests: Hilt builds the app's
+  object graph when the app is compiled, so only code of the app can hand out its objects. A
+  release build does not have it.
 
 ## How the app is put together (milestone B walkthrough)
 
@@ -217,8 +273,9 @@ The rules:
 - Hilt (the dependency injection library: it hands each class the objects it needs) binds each
   interface to its implementation in `di/`.
 - Today: the journal feature follows these rules (`JournalRoute` / `JournalScreen`,
-  `JournalViewModel`, `EntryRepository`, `AppModule`). There are no Room entities, API classes
-  or mappers yet.
+  `JournalViewModel`, `EntryRepository`, `AppModule`). Since task D2 there are Room entities
+  (`EntryEntity`, `DraftEntity`) and one mapper (`toModel()` in `RoomEntryRepository`). There
+  are no API classes yet.
 - Proposed: the same rules for every feature (C2, C3, D2 to D5).
 
 Worked example, today's code: the patient taps Save.
@@ -226,21 +283,24 @@ Worked example, today's code: the patient taps Save.
 1. `JournalScreen`: the Save button calls its `onSave` callback.
 2. `JournalRoute` has connected `onSave` to `JournalViewModel.saveDraft()`.
 3. `saveDraft()` ignores blank text, then calls `repository.addEntry(text)` in a coroutine.
-4. `InMemoryEntryRepository` trims the text and calls `InMemoryEntryStore.insert()`.
-5. The store puts the entry on top of its list, and its `entries` Flow emits the new list.
-6. The ViewModel clears the draft and builds a new `JournalUiState` from draft and entries.
+4. `RoomEntryRepository` trims the text, gives the entry a UUID and the time of now, and calls
+   `EntryDao.insert()`.
+5. Room writes the row. Its `observeAll()` Flow emits the new list of rows, and the
+   repository turns them into `JournalEntry` objects.
+6. When the save worked, the ViewModel clears the draft. It builds a new `JournalUiState`
+   from draft and entries.
 7. `JournalScreen` gets the new state and redraws: the entry is in the list, the box is empty.
 
 | | Today | Later |
 | --- | --- | --- |
-| Storage | in memory, gone when the app closes | Room in the app's private storage (D2) |
+| Storage | Room in the app's private storage (since D2) | sync with the server (D5) |
 | Network | none | generated client (C4), real calls (D5) |
 
 - Decided (D2, storage): no app-level encryption in this version, as the Android task document
   says (decision D24). Android's own storage encryption (on phones with a screen lock) and the
   app sandbox are relied on. Storage stays behind the repository interfaces, so the SQLCipher
-  database of spec section 7 can be added later without touching screens. The plan is Room in
-  private storage (point 13, agreed at the walkthrough).
+  database of spec section 7 can be added later without touching screens. Task D2 built Room
+  in private storage (point 13, agreed at the walkthrough): see "Local storage".
 
 ### 2. UI state and one-off events
 
@@ -326,15 +386,20 @@ navController.navigate(EntryDetail(entryId = id))
 
 ### 4. How errors reach the screen
 
-- Today: no failure path. The store is in memory and cannot fail. `require` in
-  `InMemoryEntryRepository` guards programmer errors only.
+- Today (since D2): one failure path. `RoomEntryRepository` catches a database error on save
+  and on delete (`android.database.SQLException`, for example when the phone is full) and
+  returns `DataResult.Failure(DataError.Storage)`. The exception is not kept and not logged.
+  The Journal then keeps the typed text, or the entry. It shows no message yet, and a
+  database error while the list is read is not caught and would end the app: both are row 31
+  of `../docs/questions-android.md`. `require` in the repository guards programmer errors
+  only.
 - Proposed chain (D5): the data layer catches -> a typed error -> the ViewModel -> the UI
   state -> the screen shows the design doc's wording.
-- Proposed (D2, D5): repository functions that can fail return `DataResult<T>`:
-  `Success(value)` or `Failure(DataError)`. `DataError` is a small closed set, for example
-  Offline, Timeout, Unauthorized, NotFound, Server, Storage, Unknown. Exceptions do not cross
-  the repository line. `CancellationException` is always rethrown, because coroutines use it
-  to stop work.
+- Since D2 (the network errors: proposed for D5): repository functions that can fail return
+  `DataResult<T>`: `Success(value)` or `Failure(DataError)`. `DataError` is a small closed
+  set. Today it has one value, Storage; proposed for D5 are, for example, Offline, Timeout,
+  Unauthorized, NotFound, Server, Unknown. Exceptions do not cross the repository line.
+  `CancellationException` is always rethrown, because coroutines use it to stop work.
 - Proposed (D5): the API sends RFC 9457 problem details (a standard JSON error body) with a
   stable machine code in its `code` field, for example `entry.not_found`. The codes are the
   ones in the backend's error registry (proposed in `../backend/README.md`, "HTTP plumbing").
@@ -385,7 +450,7 @@ fake is a small hand-written stand-in for a real class.
 | Accessibility | labels, touch targets, contrast | Compose UI test + checks | emulator |
 | Whole flow | one path through the app | Compose UI test | emulator |
 
-- Today: `JournalViewModelTest` (5 JVM tests, a fake repository, kotlinx-coroutines-test) and
+- Today: `JournalViewModelTest` (10 JVM tests, a fake repository, kotlinx-coroutines-test) and
   `DesignTokensTest` (5 JVM tests: contrast pairs, colours, font names); `AppSmokeTest`,
   `JournalFlowTest`, `NavigationShellTest` (nine tests: tabs, Help, Back, rotation),
   `ThemeFontTest` (3), `StartWindowThemeTest` (2), `ComponentsTest` (6) and
@@ -410,6 +475,24 @@ fake is a small hand-written stand-in for a real class.
   then runs its click action, as TalkBack does. The tabs, Help, Back and New entry do not
   move with the keyboard and get a real touch (`performClick()`); so does "Send code" in the
   keyboard test, once the keyboard has stopped.
+- Since D2, on the JVM: `RoomEntryRepositoryTest` (8, over a fake DAO: the UUID, the times of
+  a fixed clock, the trimmed text, the 10,000 limit, the mapping, delete, and a database
+  error that comes back as `DataError.Storage`). `JournalViewModelTest` has five more tests
+  (the empty sentence waits for the database, a failed save keeps the text, a failed delete
+  keeps the entry, a second Save during a save adds no second entry) and
+  `SetAppLockViewModelTest` three more (8: the screen-lock notice). On the emulator:
+  `ThoughtLogDatabaseTest` (5: the order, every field, delete, the one draft, and entries and
+  draft after the database was closed and its file opened again), `LocalStorageTest` (2) and
+  `BackupRulesTest` (4), both described under "Local storage"; one more test in
+  `OnboardingFlowTest` (11: the screen-lock notice) and in `JournalFlowTest` (2: an entry
+  that was in the database before the Journal opened), and one more case in
+  `OnboardingScreensTest` (the Set app lock step with the notice).
+- Device tests share stored data since D2: one run uses one installed app with one database.
+  `ClearStoredDataRule` empties every table before each test of a class that starts the real
+  app. It stands outside the Compose rule (`order = 0`), so it runs before the app starts.
+  A save or a delete now runs in the database, on another thread than the screen, and
+  Compose's test clock does not wait for that thread: the tests wait for the result
+  themselves (`JournalSteps.kt`).
 - Proposed (C4, D5): the wrapper is tested against a mock web server; the idempotency key must
   be the same on a retry. Since C2 screens are found by test tags (`TestTags`).
 - Proposed (D1): the lock tests use a fake clock; the PIN exists only as a salted hash.
@@ -558,6 +641,9 @@ What "from the start" means:
 - Onboarding runs on fakes (sign in, invite code, accepting the notice), its notice texts are
   placeholders, and none of it is stored. The Lock screen has no real logic and nothing opens
   it. Summaries and Me show only their empty-state text.
+- The Journal says nothing when the phone could not save or delete an entry: the typed text,
+  or the entry, stays (row 31 of `../docs/questions-android.md`). The `draft` table has no
+  caller until the Write screen (task D3).
 - Help shows the crisis contacts as fixed text. The call buttons that open the dialler, the
   clinic's own number, content from the server, the "help opened" count and the safety plan
   belong to the safety help screen, which is not in task set 1. They go on the list in
