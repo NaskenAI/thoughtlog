@@ -1,6 +1,7 @@
 # ThoughtLog - patient Android app
 
-Task Set 1 so far: the project skeleton (milestone A) and the navigation shell (task C2).
+Task Set 1 so far: the project skeleton (milestone A), the navigation shell (task C2) and the
+design system (task C1).
 Everything here is synthetic; no real patient data, no secrets.
 
 ## What is in here
@@ -14,8 +15,10 @@ Everything here is synthetic; no real patient data, no secrets.
   data-extraction rules that exclude everything.
 - Quality gates: `lint.xml` makes four accessibility checks and two hard-coded-text checks fail the
   build (they look at XML layouts and View code; Compose screens are checked by hand, see below),
-  ktlint runs from Gradle, ViewModel unit tests run on the JVM, 11 instrumented tests run on the
-  emulator (a smoke test, the journal flow and nine navigation tests).
+  ktlint runs from Gradle, 10 unit tests run on the JVM (the journal ViewModel and the design
+  tokens), 23 instrumented tests run on the emulator (a smoke test, the journal flow, nine
+  navigation tests, five theme tests and seven component tests; 22 on API 26, where one font
+  test does not apply).
 - How the parts fit together and the accessibility plan: the two sections after "Package map".
 
 ## What you need
@@ -39,7 +42,7 @@ Everything here is synthetic; no real patient data, no secrets.
 | KSP | 2.3.12 | own version line since 2.3 |
 | Hilt | 2.60.1 | AGP 9 support since 2.59 |
 | androidx.hilt navigation-compose | 1.4.0 | needs compileSdk 37 |
-| Compose BOM | 2026.02.01 | Studio template; resolves to Compose UI 1.10.5, Material 3 1.4.0 |
+| Compose BOM | 2026.02.01 | Studio template; resolves to Compose UI 1.11.2, Material 3 1.4.0 |
 | Navigation Compose | 2.10.2 | type-safe routes (`@Serializable` objects) |
 | Kotlin serialization plugin | 2.2.10 | the Kotlin version; needed for the typed routes |
 | kotlinx-serialization-core | 1.7.3 | the version Navigation 2.10.2 already resolves |
@@ -48,7 +51,8 @@ Everything here is synthetic; no real patient data, no secrets.
 | minSdk / targetSdk / compileSdk | 26 / 36 / 37 | task doc says compileSdk 36, see below |
 
 These are the versions Gradle really resolved on the first green build (2026-11-20, checked
-with `buildEnvironment` and `:app:dependencies`).
+with `buildEnvironment` and `:app:dependencies`). The Compose row was corrected in task C1
+(`:app:dependencies`, 2026-12-18).
 
 Deviation from the task doc: `compileSdk` is 37, not 36. Current Compose and `androidx.hilt`
 artifacts require 37. `targetSdk` stays 36 as asked. Logged as question #12 in
@@ -89,9 +93,9 @@ size 200% shows no clipped text, contrast passes, every tappable control is at l
 ai.nasken.thoughtlog
   ThoughtLogApp          @HiltAndroidApp
   MainActivity           @AndroidEntryPoint, FLAG_SECURE, hosts the NavHost
-  ui/theme               Material 3 theme (Studio template; tokens.json comes in C1)
+  ui/theme               Material 3 theme from design/tokens.json (see "Design system")
   ui/components          shared widgets: PrimaryButton (48 dp minimum), ThoughtLogTopAppBar,
-                         ThoughtLogBottomBar, EmptyState
+                         ThoughtLogBottomBar, EmptyState, and the C1 components
   ui/navigation          Routes (typed), TopLevelTab, ThoughtLogNavHost, TestTags
   feature/onboarding     placeholder screen
   feature/lock           placeholder screen
@@ -109,6 +113,28 @@ ai.nasken.thoughtlog
 
 `data/model` is one folder more than the task doc's layout; it keeps the entity out of the
 repository package so storage and API code can both use it.
+
+## Design system
+
+- Tokens: `design/tokens.json` (owner: Dimple) becomes `DesignTokens.kt` at build time (a
+  task per build type in `app/build.gradle.kts`, for example `generateDebugDesignTokens`). The
+  file is generated, never edited: change the tokens and build again.
+- Theme (`ui/theme`): `ThoughtLogTheme` builds the light and dark Material 3 colour schemes,
+  the type scale, the shapes, `Spacing` and `Sizes` from the tokens. The two colours Material
+  has no slot for (`help`, `warningContainer`) are in `ThoughtLogTheme.extraColors`. No
+  dynamic colour.
+- Fonts: Noto Sans and Noto Sans Kannada are bundled (`res/font`). On Android 8 and 9 Kannada
+  is drawn with the phone's own Kannada font (row 22 of `../docs/questions-android.md`).
+- Components (`ui/components`): the ones task set 1 uses, from design doc section 3: top app
+  bar, bottom bar, New entry button, entry card, mood chip, day header, entry chooser sheet,
+  label badge, notice banner, confirmation dialog. Each has a light and a dark preview. The
+  only sizes typed in are in `ComponentSizes.kt`; everything else comes from the theme.
+- Gallery: a debug build has a second launcher icon, "Components". It shows every component,
+  with switches for the dark theme and 200% font. It lives in `src/debug`, so release builds
+  do not have it. `ComponentGalleryTest` checks every gallery section in light and dark at
+  100% and 200% font: no cut-off text, no word broken unless its text asks for hyphens (the
+  tab label), touch targets of at least 48 x 48 dp. The test cannot see the hyphen itself:
+  the Android 8 emulator draws none (row 24 of `../docs/questions-android.md`).
 
 ## How the app is put together (milestone B walkthrough)
 
@@ -304,9 +330,11 @@ fake is a small hand-written stand-in for a real class.
 | Accessibility | labels, touch targets, contrast | Compose UI test + checks | emulator |
 | Whole flow | one path through the app | Compose UI test | emulator |
 
-- Today: `JournalViewModelTest` (5 JVM tests, a fake repository, kotlinx-coroutines-test);
-  `AppSmokeTest`, `JournalFlowTest` and `NavigationShellTest` (nine tests: tabs, Help, Back,
-  rotation) on the emulator. The other rows are proposed.
+- Today: `JournalViewModelTest` (5 JVM tests, a fake repository, kotlinx-coroutines-test) and
+  `DesignTokensTest` (5 JVM tests: contrast pairs, colours, font names); `AppSmokeTest`,
+  `JournalFlowTest`, `NavigationShellTest` (nine tests: tabs, Help, Back, rotation),
+  `ThemeFontTest` (3), `StartWindowThemeTest` (2), `ComponentsTest` (6) and
+  `ComponentGalleryTest` (1) on the emulator. The other rows are proposed.
 - Proposed (C4, D5): the wrapper is tested against a mock web server; the idempotency key must
   be the same on a retry. Since C2 screens are found by test tags (`TestTags`).
 - Proposed (D1): the lock tests use a fake clock; the PIN exists only as a salted hash.
@@ -322,7 +350,9 @@ fake is a small hand-written stand-in for a real class.
   `.github/workflows/ci.yml`). Emulator tests run locally with the command in this README,
   which is what the definition of done asks for. It also keeps the ground rule in the repo
   README, no cloud accounts: the spec's Firebase Test Lab would need one.
-- Proposed (C1): screenshot tests for the 200% font checks. The tool is chosen at C1.
+- Since C1: `ComponentGalleryTest` checks every component at 100% and 200% font, with no new
+  library. A host-side screenshot tool can come later (row 25 of
+  `../docs/questions-android.md`).
 
 ### To decide at the walkthrough
 
@@ -399,8 +429,7 @@ Each rule: how we build it, and how we check it. "Today" lines are true for the 
 **3. Contrast.** At least 4.5:1 for text, 3:1 for icons and borders, in both themes.
 
 - Build (C1): colours come only from `design/tokens.json`; nothing is hard-coded. Dynamic
-  colour (colours taken from the phone's wallpaper) is switched off when the tokens land.
-  Today it is on (`Theme.kt`).
+  colour (colours taken from the phone's wallpaper) is off since the tokens landed.
 - Check: Dimple checks the pairings in her tokens proposal; a JVM unit test computes the
   contrast ratio of our theme's pairs and fails under the limit (C1); accessibility checks in
   UI tests.

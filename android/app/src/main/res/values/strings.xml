@@ -56,4 +56,49 @@
     <string name="help_tele_manas">Tele-MANAS 14416 (free, 24 hours)</string>
     <string name="help_emergency">Emergency 112</string>
     <string name="help_tell_therapist">You can also tell your therapist at your next session or call your clinic.</string>
+
+    <!-- Components (task C1, design doc section 3): the four kinds of entry -->
+    <string name="entry_type_typed">Typed</string>
+    <string name="entry_type_handwritten">Handwritten</string>
+    <string name="entry_type_voice">Voice</string>
+    <string name="entry_type_pdf">PDF</string>
+    <!-- First line of an entry card: %1$s is the time, %2$s the kind of entry. -->
+    <string name="entry_card_line">%1$s &#183; %2$s</string>
+    <string name="entry_waiting_to_upload">Waiting to upload</string>
+    <!-- TalkBack: what a tap on an entry card does. -->
+    <string name="entry_open">Open entry</string>
+
+    <!-- Mood words: design doc, open question Q2 (proposed) -->
+    <string name="mood_very_low">Very low</string>
+    <string name="mood_low">Low</string>
+    <string name="mood_okay">Okay</string>
+    <string name="mood_good">Good</string>
+    <string name="mood_very_good">Very good</string>
+
+    <!-- Day header of the journal list: %1$s is the day, %2$s the number of entries. -->
+    <string name="day_header">%1$s &#183; %2$s</string>
+    <plurals name="day_header_entries">
+        <item quantity="one">%d entry</item>
+        <item quantity="other">%d entries</item>
+    </plurals>
+    <string name="day_today">Today</string>
+    <string name="day_yesterday">Yesterday</string>
+
+    <!-- Entry chooser: design doc section 5 -->
+    <string name="chooser_write">Write</string>
+    <string name="chooser_write_line">Type your thoughts</string>
+    <string name="chooser_photo">Photo of a page</string>
+    <string name="chooser_photo_line">Your handwritten pages</string>
+    <string name="chooser_voice">Voice note</string>
+    <string name="chooser_voice_line">Speak, then check text</string>
+    <string name="chooser_pdf">Or upload a PDF</string>
+
+    <!-- Label badges on an entry -->
+    <string name="badge_private">Private</string>
+    <string name="badge_edited_by_you">Edited by you</string>
+    <string name="badge_added_by_you">Added by you</string>
+
+    <!-- The confirmation dialog and the New entry button -->
+    <string name="dialog_cancel">Cancel</string>
+    <string name="fab_new_entry">New entry</string>
 </resources>

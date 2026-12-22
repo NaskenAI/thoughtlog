@@ -3,6 +3,7 @@ package ai.nasken.thoughtlog.feature.help
 import ai.nasken.thoughtlog.R
 import ai.nasken.thoughtlog.ui.components.ThoughtLogTopAppBar
 import ai.nasken.thoughtlog.ui.navigation.TestTags
+import ai.nasken.thoughtlog.ui.theme.Spacing
 import ai.nasken.thoughtlog.ui.theme.ThoughtLogTheme
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
@@ -21,7 +22,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 
 /**
  * The Help screen, one tap away from every tab. It shows the crisis contacts of design doc
@@ -49,8 +49,8 @@ fun HelpScreen(
                 .padding(innerPadding)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(Spacing.m),
+            verticalArrangement = Arrangement.spacedBy(Spacing.m),
         ) {
             // TalkBack announces the first line as a heading.
             Text(
