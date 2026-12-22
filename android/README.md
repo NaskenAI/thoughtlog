@@ -1,24 +1,27 @@
 # ThoughtLog - patient Android app
 
-Task Set 1 so far: the project skeleton (milestone A), the navigation shell (task C2) and the
-design system (task C1).
+Task Set 1 so far: the project skeleton (milestone A), the navigation shell (task C2), the
+design system (task C1) and onboarding (task C3).
 Everything here is synthetic; no real patient data, no secrets.
 
 ## What is in here
 
 - Single-activity app, Jetpack Compose + Material 3, MVVM with `StateFlow`, Hilt for DI.
-- Flow: Onboarding -> Lock -> the three tabs Journal, Summaries and Me. Help opens from the top
-  app bar of every tab. Onboarding and Lock are placeholders (tasks C3 and D1); Summaries and Me
-  show their empty states.
+- Flow: Onboarding (six steps, see "Onboarding") -> the three tabs Journal, Summaries and Me.
+  Help opens from the top app bar of every step and every tab. Onboarding runs on fakes, and
+  every launch starts at Welcome. The Lock screen is a placeholder that nothing opens until
+  task D1; Summaries and Me show their empty states.
 - Journal: type an entry (10,000 character cap), save, delete. Entries live in memory only.
+  The New entry button moves the focus to the entry field and opens the keyboard, until task
+  D3 brings the Write screen.
 - Security already on: `FLAG_SECURE` on the window, `allowBackup=false`, backup and
   data-extraction rules that exclude everything.
 - Quality gates: `lint.xml` makes four accessibility checks and two hard-coded-text checks fail the
   build (they look at XML layouts and View code; Compose screens are checked by hand, see below),
-  ktlint runs from Gradle, 10 unit tests run on the JVM (the journal ViewModel and the design
-  tokens), 23 instrumented tests run on the emulator (a smoke test, the journal flow, nine
-  navigation tests, five theme tests and seven component tests; 22 on API 26, where one font
-  test does not apply).
+  ktlint runs from Gradle, 37 unit tests run on the JVM (the journal ViewModel, the design
+  tokens and the four onboarding ViewModels), 35 instrumented tests run on the emulator (a
+  smoke test, the journal flow, nine navigation tests, five theme tests, seven component
+  tests and twelve onboarding tests; 34 on API 26, where one font test does not apply).
 - How the parts fit together and the accessibility plan: the two sections after "Package map".
 
 ## What you need
@@ -97,14 +100,16 @@ ai.nasken.thoughtlog
   ui/components          shared widgets: PrimaryButton (48 dp minimum), ThoughtLogTopAppBar,
                          ThoughtLogBottomBar, EmptyState, and the C1 components
   ui/navigation          Routes (typed), TopLevelTab, ThoughtLogNavHost, TestTags
-  feature/onboarding     placeholder screen
-  feature/lock           placeholder screen
+  feature/onboarding     the six steps (see "Onboarding"): a Screen each, a Route and a
+                         ViewModel where the step has state; OnboardingScreen is their frame
+  feature/lock           placeholder screen; nothing opens it until task D1
   feature/journal        JournalViewModel (+ JournalUiState), JournalScreen
   feature/summaries      SummariesScreen (empty state)
   feature/me             MeScreen (placeholder sentence)
   feature/help           HelpScreen (crisis contacts as fixed text)
   data/model             JournalEntry
-  data/repository        EntryRepository (interface), InMemoryEntryRepository
+  data/repository        EntryRepository (interface), InMemoryEntryRepository; SignInRepository
+                         and InviteRepository (interfaces) with their fakes for task set 1
   data/local             InMemoryEntryStore (milestone D replaces it with private storage)
   data/remote            ThoughtLogApi placeholder (generated from OpenAPI in C4)
   security               ScreenSecurity (FLAG_SECURE helper)
@@ -135,6 +140,44 @@ repository package so storage and API code can both use it.
   100% and 200% font: no cut-off text, no word broken unless its text asks for hyphens (the
   tab label), touch targets of at least 48 x 48 dp. The test cannot see the hyphen itself:
   the Android 8 emulator draws none (row 24 of `../docs/questions-android.md`).
+
+## Onboarding (task C3, design doc section 4)
+
+- Six steps in one nested navigation graph: Welcome, Sign in, Invite code, How ThoughtLog
+  works, Participant notice, Set app lock. The top app bar says "Step n of 6"; the step's name
+  is a heading in the content, where it can wrap at 200% font. Back goes to the step before,
+  Back on Welcome leaves the app, Help opens from every step. After step 6 comes the Journal,
+  and the six steps are gone from the back stack.
+- Every launch starts at Welcome: task set 1 stores no onboarding progress. Tasks D1 (lock)
+  and D2 (storage) store it; until then nothing opens the Lock screen (row 28 of
+  `../docs/questions-android.md`).
+- Sign in and the invite code run on fakes behind `SignInRepository` and `InviteRepository`
+  (bound in `AppModule`). Test values: any well-formed email address gets a code; any 6
+  digits except `000000` are accepted; the invite code `TEST2026` connects, `LINK2026` answers
+  "already connected" with the design doc's example name, every other code is invalid.
+  Accepting the notice is a fake too: nothing is sent or stored.
+- The invite field keeps 8 letters and digits in upper case and shows them as XXXX-XXXX; a
+  pasted code may have the hyphen or spaces. "Resend code" comes 30 seconds after a code was
+  asked for; before that a line counts the seconds down.
+- How ThoughtLog works: three cards that can be swiped; "Next" goes on without swiping. The
+  texts are the design doc's, word for word. Card 3 ends with the product's own safety
+  sentence; like the Help text it is only in `strings.xml`, and no test, comment or log
+  repeats it.
+- Participant notice: the text is a clearly marked placeholder ("[Placeholder] ..."), and so
+  is the Privacy notice dialog. "Accept" turns on when the end of the notice is on screen.
+  "Not now" signs out (the fake) and goes back to Welcome.
+- Set app lock: a PIN of 4 to 6 digits, typed twice, and the fingerprint or face switch (only
+  its state; task D1 adds the prompt and the lock itself). The PIN is never stored and never
+  put in `SavedStateHandle`.
+- State: each step with fields has a ViewModel that writes them to `SavedStateHandle`, so they
+  come back after a rotation and after Android ended the app in the background. The PIN is
+  the exception: its two fields come back empty, on purpose. The card on show is kept by the
+  pager's own saved state.
+- Left out: the language choice on Welcome (row 27). The wording the design doc does not give
+  is proposed in row 26.
+- After onboarding the Journal shows the empty-state sentence of design doc section 13 and the
+  New entry button. Until task D3 brings the Write screen, New entry moves the focus to the
+  entry field on the Journal and opens the keyboard.
 
 ## How the app is put together (milestone B walkthrough)
 
@@ -196,19 +239,22 @@ Worked example, today's code: the patient taps Save.
 - Today: the journal screen has one immutable `data class`, `JournalUiState`. The ViewModel
   exposes it as a `StateFlow`; the Route reads it with `collectAsStateWithLifecycle()`. User
   actions go up as plain function calls (`onDraftChanged`, `saveDraft`, `deleteEntry`).
-- Today: there are no one-off events yet (no snackbar, no navigation after an action).
+- Today: no snackbar yet. Since C3 the onboarding steps have one-off events ("go to the next
+  step"), kept as state as described below.
 - Proposed (D3): a one-off event is state too. Example: after Save the design doc shows a
   snackbar "Saved". The ViewModel puts a message into the UI state; the screen shows it and
   calls `onMessageShown()`; the ViewModel clears it. Why: nothing is lost on rotation or while
   the screen is in the background, and there is one source of truth. Android's guide says the
   same: ViewModel events should always result in a UI state update.
-- Proposed (C3): navigation after an action works the same way. The Route sees a state field,
-  navigates, and tells the ViewModel it is done.
-- Proposed (C3, D3): state that must survive process death (Android stops the app in the
-  background to free memory) goes through `SavedStateHandle`, a small store Android keeps for
-  the ViewModel: draft text and onboarding fields. Today the draft is a plain
-  `MutableStateFlow` and does not survive it. The selected tab needs no code of ours: the
-  navigation library saves its back stack, and with it the tab, by itself.
+- Built in C3: navigation after an action works the same way. The Route sees a state field
+  (for example `signedIn`), navigates, and tells the ViewModel it is done
+  (`onSignedInHandled()`).
+- Built in C3 for the onboarding fields, proposed (D3) for the draft text: state that must
+  survive process death (Android stops the app in the background to free memory) goes through
+  `SavedStateHandle`, a small store Android keeps for the ViewModel. The PIN never goes
+  there. Today the draft is a plain `MutableStateFlow` and does not survive it. The selected
+  tab needs no code of ours: the navigation library saves its back stack, and with it the
+  tab, by itself.
 - Proposed (D3): the text being typed lives in a `TextFieldState` held by the ViewModel, next
   to the UI state, so the box updates at once. Today the journal box goes through `combine` +
   `stateIn`, which can fall behind fast typing.
@@ -230,11 +276,12 @@ fun onMessageShown() {
 
 ### 3. Navigation
 
-- Today (since C2): one `NavHost` (Navigation Compose 2.10.2) in `ThoughtLogNavHost` with
-  type-safe routes, nine `@Serializable` objects in `Routes`. After Onboarding and Lock comes
-  the main area with a bottom bar (Journal, Summaries, Me); each tab is a nested graph. Help
-  opens from the top app bar of every tab and has no bottom bar. Back on Help returns to its
-  tab, Back on Summaries or Me goes to Journal, Back on Journal leaves the app.
+- Today (since C2 and C3): one `NavHost` (Navigation Compose 2.10.2) in `ThoughtLogNavHost`
+  with type-safe routes, fifteen `@Serializable` objects in `Routes`. Onboarding is a nested
+  graph with six steps (C3). After it comes the main area with a bottom bar (Journal,
+  Summaries, Me); each tab is a nested graph. Help opens from the top app bar of every step
+  and every tab and has no bottom bar. Back on Help returns to where it was opened, Back on
+  Summaries or Me goes to Journal, Back on Journal leaves the app.
 - Agreed (point 1) and built in C2: Navigation Compose with type-safe routes, as the task doc
   names it. A route is a `@Serializable` object or data class, so a wrong argument fails at
   compile time. It needs the Kotlin serialization plugin, which the API client (C4) needs
@@ -244,9 +291,9 @@ fun onMessageShown() {
   list). Against it for this task set: tabs with their own back stacks and ViewModel scoping
   need extra code, and it adds new libraries. Screens only get callbacks (`onContinue`,
   `onUnlocked`) and never see the navigator, so a later move is a contained change.
-- Graph: Onboarding (6 steps, C3) -> Main with a bottom bar: Journal, Summaries, Me (built in
-  C2). Help from the top app bar on every tab (built in C2). Write and Entry detail inside the
-  Journal tab (D3, D4).
+- Graph: Onboarding (6 steps, built in C3) -> Main with a bottom bar: Journal, Summaries, Me
+  (built in C2). Help from the top app bar on every step and every tab. Write and Entry detail
+  inside the Journal tab (D3, D4).
 - Built in C2 (point 9): each tab is a nested graph. Switching tabs saves and restores the
   tab's state, so the selected tab and each tab's scroll position survive tab switches and
   rotation (question 1 in `../docs/questions-android.md`). After a rotation the bottom bar
@@ -255,7 +302,7 @@ fun onMessageShown() {
   Write with unsaved text asks first ("Discard this entry?").
 - Agreed (D1, lock): the lock is not a destination. An app-level lock state in `security/`
   decides whether the lock screen covers the app. After unlock the patient is where they were.
-  Today the lock is a plain step in the `NavHost` (placeholder).
+  Today the lock is a placeholder destination in the `NavHost`, and since C3 nothing opens it.
 - No deep links in this task set. The design doc opens them only after unlock.
 
 ```kotlin
@@ -335,6 +382,15 @@ fake is a small hand-written stand-in for a real class.
   `JournalFlowTest`, `NavigationShellTest` (nine tests: tabs, Help, Back, rotation),
   `ThemeFontTest` (3), `StartWindowThemeTest` (2), `ComponentsTest` (6) and
   `ComponentGalleryTest` (1) on the emulator. The other rows are proposed.
+- Since C3, on the JVM: `SignInViewModelTest` (9), `InviteCodeViewModelTest` (8),
+  `ParticipantNoticeViewModelTest` (5) and `SetAppLockViewModelTest` (5). They use the
+  onboarding fakes, a test dispatcher for the 30 seconds of the resend wait, and a second
+  ViewModel on the same `SavedStateHandle` for process death. On the emulator:
+  `OnboardingFlowTest` (9: the six steps to the Journal, the cards, New entry, Back, "Not
+  now", the privacy notice, both invite errors, Help, rotation) and `OnboardingScreensTest`
+  (3: every step in light and dark at 100% and 200% font, the bar title in one line, "Accept"
+  only after scrolling). `NavigationShellTest` and `JournalFlowTest` go through onboarding
+  with the shared helper `completeOnboarding()`.
 - Proposed (C4, D5): the wrapper is tested against a mock web server; the idempotency key must
   be the same on a retry. Since C2 screens are found by test tags (`TestTags`).
 - Proposed (D1): the lock tests use a fake clock; the PIN exists only as a salted hash.
@@ -422,6 +478,10 @@ Each rule: how we build it, and how we check it. "Today" lines are true for the 
 
 - Build: sp for text, dp for layout. No fixed heights around text. Rows that do not fit stack
   vertically. Cards grow.
+- Today: the six onboarding steps scroll, so they reflow. One known gap since C3: on a small
+  phone (360 x 640 dp) at 200% font the Journal's empty-state sentence does not fit above the
+  tab bar, and the New entry button covers part of it. The Journal content does not scroll
+  yet; this is not fixed in C3.
 - Check: previews at font scale 2; the emulator with
   `adb shell settings put system font_scale 2.0` on a roughly 5-inch profile (for example
   Pixel 2, 1080 x 1920, with an API 36 image); screenshot tests later (C1).
@@ -475,8 +535,9 @@ What "from the start" means:
 ## Known placeholders
 
 - Strings are English only and not reviewed by the content/persona owner yet.
-- Onboarding and Lock screens have no real logic. Summaries and Me show only their empty-state
-  text.
+- Onboarding runs on fakes (sign in, invite code, accepting the notice), its notice texts are
+  placeholders, and none of it is stored. The Lock screen has no real logic and nothing opens
+  it. Summaries and Me show only their empty-state text.
 - Help shows the crisis contacts as fixed text. The call buttons that open the dialler, the
   clinic's own number, content from the server, the "help opened" count and the safety plan
   belong to the safety help screen, which is not in task set 1. They go on the list in
