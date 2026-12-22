@@ -9,10 +9,12 @@ import ai.nasken.thoughtlog.ui.theme.Spacing
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -259,17 +261,21 @@ private fun EntryTimeDialog(
             }
         },
     ) {
-        if (typed) TimeInput(state = state) else TimePicker(state = state)
-        if (timeInFuture) {
-            Text(
-                text = stringResource(R.string.write_time_in_future),
-                // TalkBack reads the sentence when it appears.
-                modifier = Modifier
-                    .padding(top = Spacing.s)
-                    .semantics { liveRegion = LiveRegionMode.Polite },
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium,
-            )
+        // As wide as the picker, whose sizes are fixed: the sentence wraps in that width. Left
+        // to itself it made the dialog as wide as the screen at 200% font.
+        Column(modifier = Modifier.width(IntrinsicSize.Min)) {
+            if (typed) TimeInput(state = state) else TimePicker(state = state)
+            if (timeInFuture) {
+                Text(
+                    text = stringResource(R.string.write_time_in_future),
+                    // TalkBack reads the sentence when it appears.
+                    modifier = Modifier
+                        .padding(top = Spacing.s)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
     }
 }

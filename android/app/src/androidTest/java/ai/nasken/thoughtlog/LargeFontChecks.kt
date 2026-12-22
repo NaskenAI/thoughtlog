@@ -21,6 +21,7 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 // What the large-font tests of the Journal and the Write screen share (task D3). Design doc
@@ -42,11 +43,13 @@ private const val MESSAGE_TEXT_LENGTH = 24
 /**
  * [content] in the frame of a small phone, at the font scale [fontScale] whatever the phone of
  * the test is set to. The frame stands at the top of the screen and keeps its size, also when
- * the keyboard takes room.
+ * the keyboard takes room. [height] is the room a screen has: all of the phone, or what an
+ * open keyboard leaves of it.
  */
 @Composable
 fun SmallPhone(
     fontScale: Float,
+    height: Dp = SMALL_PHONE_HEIGHT,
     content: @Composable () -> Unit,
 ) {
     val density = Density(LocalDensity.current.density, fontScale)
@@ -56,7 +59,7 @@ fun SmallPhone(
                 Modifier
                     .requiredWidth(SMALL_PHONE_WIDTH)
                     .wrapContentHeight(align = Alignment.Top, unbounded = true)
-                    .height(SMALL_PHONE_HEIGHT),
+                    .height(height),
             ) {
                 content()
             }
@@ -116,6 +119,17 @@ fun ComposeTestRule.smallTapTargets(): List<String> =
 /** True when nothing of the node is clipped away: all of it is on screen. */
 fun SemanticsNode.isWhole(): Boolean =
     boundsInRoot.width > size.width - ONE_PIXEL && boundsInRoot.height > size.height - ONE_PIXEL
+
+/**
+ * True when this text field is all on screen and at least as high as its lines of text
+ * together with [aroundTheText], the pixels a field keeps free above and under its text.
+ * Then nothing of what was typed is cut off, and the field does not have to scroll.
+ */
+fun SemanticsNode.showsItsTextWhole(aroundTheText: Float): Boolean {
+    val layout = textLayout() ?: return false
+    val textHeight = layout.getLineBottom(layout.lineCount - 1)
+    return isWhole() && size.height > textHeight + aroundTheText - ONE_PIXEL
+}
 
 /**
  * Every text on screen under [where], but the text of a field. A lazy list keeps a card that

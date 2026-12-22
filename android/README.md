@@ -288,11 +288,17 @@ repository package so storage and API code can both use it.
   the six steps the entry is on the Journal, and the typed text is behind New entry and
   Write.
 - Known gaps:
-  - Material's date picker and time picker are not covered by our 200% font tests (row 37).
-    Their titles "Select date" and "Select Time" are Material's own English words.
-  - On a small phone (360 x 640 dp) at 200% font the open keyboard leaves very little room
-    for the text: the bar, the line with the day and the tool row take two lines each. This
-    is worked out from the sizes. The large-font tests show the screen without a keyboard.
+  - No dialog is checked at 200% font by a test (row 37): a dialog is a window of its own and
+    takes its font size from the phone, not from a test. The discard dialog, the mood dialog
+    and Material's date picker and time picker were looked at in pictures from the emulator
+    with its own font size at 200%. The titles "Select date" and "Select Time" are
+    Material's own English words.
+  - On a small phone (360 x 640 dp) at 200% font an open keyboard leaves the text no room:
+    the title in the bar takes two lines, and so does the tool row once a mood is chosen.
+    There the page under the bar scrolls and the text field keeps two lines (`WritePage` in
+    `WriteScreen.kt`), so the tool row is not above the keyboard there. `WriteLargeFontTest`
+    shows it in a frame of 360 x 316 dp, the room worked out for such a phone. It is not
+    tried with a real keyboard.
   - No message when the phone could not store the entry or the draft: the typed text stays
     on the screen (row 31).
   - "Saved" is not shown a second time when the phone is turned while it shows.
@@ -560,7 +566,7 @@ fake is a small hand-written stand-in for a real class.
   `OnboardingFlowTest` (11: the screen-lock notice) and in `JournalFlowTest` (2: an entry
   that was in the database before the Journal opened), and one more case in
   `OnboardingScreensTest` (the Set app lock step with the notice).
-- Since D3 the app has 100 unit tests, and 78 instrumented tests on API 36 and 77 on API 26,
+- Since D3 the app has 100 unit tests, and 80 instrumented tests on API 36 and 79 on API 26,
   where one font test does not apply. `ThemeFontTest` has one more test (4: the font family
   is built once for the app).
   New with D3, on the JVM: `EntryTextTest` (7: how the limit counts a letter with a separate
@@ -576,8 +582,12 @@ fake is a small hand-written stand-in for a real class.
   characters, mood and private on the saved card, the two pickers, Help and back, a rotation,
   and an entry and the unsaved draft after the app's screen was closed and started again),
   `JournalHomeTest` (5: the day headers in order, the chooser with only Write, the chooser
-  after a rotation and after Write, the button that shrinks), `WriteLargeFontTest` (3: six
-  states of the screen at 100% and 200% font in a 360 x 640 dp frame). `JournalLargeFontTest`
+  after a rotation and after Write, the button that shrinks), `WriteLargeFontTest` (5: four
+  states of the screen at 100% and 200% font in a 360 x 640 dp frame, its discard dialog and
+  its mood dialog at the font size of the test phone, the screen in the room an open
+  keyboard leaves of that frame, and the time picker, which is as wide with the sentence
+  about a time in the future as without it, as a clock face and as two fields to type
+  into). `JournalLargeFontTest`
   (3) is rewritten for the new Journal; `ThoughtLogDatabaseTest` has two more tests (7: the
   entry and the draft in one transaction, and the draft stays when the entry cannot be
   stored), `LocalStorageTest` one more (3: the draft text) and `ComponentsTest` one more (7:

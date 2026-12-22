@@ -22,8 +22,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -47,6 +49,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -58,11 +62,14 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.max
 
 /** Connects the Write screen to its ViewModel. Thin, so [WriteScreen] stays previewable. */
 @Composable
@@ -172,7 +179,8 @@ fun WriteScreen(
             )
         },
     ) { innerPadding ->
-        Column(
+        WritePage(
+            minFieldHeight = minFieldHeight(),
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
@@ -188,7 +196,6 @@ fun WriteScreen(
             TextField(
                 state = text,
                 modifier = Modifier
-                    .weight(1f)
                     .fillMaxWidth()
                     .focusRequester(fieldFocus),
                 // Nothing is typed until the draft was read: it would be overwritten.
@@ -206,13 +213,15 @@ fun WriteScreen(
                     unfocusedIndicatorColor = Color.Transparent,
                 ),
             )
-            LimitLine(status = textStatus)
-            ToolRow(
-                mood = uiState.mood,
-                isPrivate = uiState.isPrivate,
-                onMood = onMood,
-                onPrivateChanged = onPrivateChanged,
-            )
+            Column {
+                LimitLine(status = textStatus)
+                ToolRow(
+                    mood = uiState.mood,
+                    isPrivate = uiState.isPrivate,
+                    onMood = onMood,
+                    onPrivateChanged = onPrivateChanged,
+                )
+            }
         }
     }
     WriteDialogs(
@@ -223,6 +232,71 @@ fun WriteScreen(
         onDiscard = onDiscard,
         onDismiss = onDialogDismissed,
     )
+}
+
+/** The lines of text the field always has room for (see [WritePage]). */
+private const val MIN_FIELD_LINES = 2
+
+/**
+ * The least height of the text field: two lines of the entry's text at the font size of the
+ * phone, with the room Material's field keeps above and under its text.
+ */
+@Composable
+private fun minFieldHeight(): Dp {
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.bodyLarge
+    // The lines are measured, not worked out from the style: at a large font Android does
+    // not scale every size alike, so the style's line height times the font scale is not
+    // the height of a line on screen. A line break alone makes two lines.
+    val lines = remember(measurer, style) {
+        measurer.measure(text = "\n".repeat(MIN_FIELD_LINES - 1), style = style).size.height
+    }
+    val aroundTheText = TextFieldDefaults.contentPaddingWithoutLabel()
+    return with(LocalDensity.current) { lines.toDp() } +
+        aroundTheText.calculateTopPadding() +
+        aroundTheText.calculateBottomPadding()
+}
+
+/**
+ * The page under the bar. [content] is three things, from top to bottom: the line with the
+ * day, the text field, and the rows under the field. The field takes the room the others
+ * leave, as `weight(1f)` in a Column would give it, but it is never lower than
+ * [minFieldHeight]. Where the room is too small for that (a small phone at 200% font with
+ * the keyboard open), the page is higher than its room and scrolls. With `weight` the field
+ * had no height left there, and what was typed could not be seen.
+ */
+@Composable
+private fun WritePage(
+    minFieldHeight: Dp,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Layout(
+        content = content,
+        // The caller's modifier fills the room. A scrolling parent hands that room on as the
+        // least height of its content and sets no greatest height.
+        modifier = modifier.verticalScroll(rememberScrollState()),
+    ) { measurables, constraints ->
+        val (dayLine, field, underField) = measurables
+        val room = constraints.minHeight
+        val asHighAsItNeeds = constraints.copy(minHeight = 0)
+        val dayLinePlaceable = dayLine.measure(asHighAsItNeeds)
+        val underFieldPlaceable = underField.measure(asHighAsItNeeds)
+        val fieldHeight = max(
+            room - dayLinePlaceable.height - underFieldPlaceable.height,
+            minFieldHeight.roundToPx(),
+        )
+        val fieldPlaceable = field.measure(
+            constraints.copy(minHeight = fieldHeight, maxHeight = fieldHeight),
+        )
+        val fieldTop = dayLinePlaceable.height
+        val underFieldTop = fieldTop + fieldHeight
+        layout(constraints.maxWidth, underFieldTop + underFieldPlaceable.height) {
+            dayLinePlaceable.placeRelative(0, 0)
+            fieldPlaceable.placeRelative(0, fieldTop)
+            underFieldPlaceable.placeRelative(0, underFieldTop)
+        }
+    }
 }
 
 /**
