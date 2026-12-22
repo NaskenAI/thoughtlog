@@ -9,6 +9,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -101,6 +102,35 @@ class ThoughtLogDatabaseTest {
 
         drafts.clear()
         assertNull(drafts.get())
+    }
+
+    /** Task D3: Save on the Write screen stores the entry and removes the draft in one step. */
+    @Test
+    fun savingAnEntryRemovesTheDraftItWasWrittenFrom() = runBlocking {
+        val written = entry(id = "written", writtenAt = 1_000L, createdAt = 1_000L)
+        database.draftDao().save(FIRST_DRAFT)
+
+        database.entryDao().insertAndClearDraft(written)
+
+        assertEquals(listOf(written), database.entryDao().observeAll().first())
+        assertNull(database.draftDao().get())
+    }
+
+    /**
+     * Both or neither: when the entry cannot be stored, the draft is not lost. A second entry
+     * with the id of the first cannot be stored, because the id is the key of the table.
+     */
+    @Test
+    fun whenTheEntryCannotBeStoredTheDraftStays() = runBlocking {
+        val first = entry(id = "same id", writtenAt = 1_000L, createdAt = 1_000L)
+        database.entryDao().insert(first)
+        database.draftDao().save(FIRST_DRAFT)
+
+        val failure = runCatching { database.entryDao().insertAndClearDraft(first) }
+
+        assertTrue("an entry with a used id was stored", failure.isFailure)
+        assertEquals(FIRST_DRAFT, database.draftDao().get())
+        assertEquals(listOf(first), database.entryDao().observeAll().first())
     }
 
     @Test

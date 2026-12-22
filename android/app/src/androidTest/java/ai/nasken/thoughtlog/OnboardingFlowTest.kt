@@ -6,13 +6,10 @@ import android.content.res.Configuration
 import android.provider.Settings
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
-import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -142,20 +139,6 @@ class OnboardingFlowTest {
                 substring = true,
             )
             .assertIsDisplayed()
-    }
-
-    @Test
-    fun newEntryMovesTheFocusToTheEntryField() {
-        composeRule.completeOnboarding()
-        // Leave the Journal and come back: then no field has the focus, whatever the last step
-        // of onboarding left behind.
-        tab(R.string.nav_tab_summaries).performClick()
-        tab(R.string.nav_tab_journal).performClick()
-        entryField().assertIsNotFocused()
-
-        newEntryButton().performClick()
-
-        entryField().assertIsFocused()
     }
 
     @Test
@@ -327,17 +310,11 @@ class OnboardingFlowTest {
             composeRule.activity.getString(R.string.how_card_position, number, CARD_COUNT),
         )
 
-    /** A tab's label is also its screen's title, so the text alone would match two nodes. */
-    private fun tab(labelId: Int): SemanticsNodeInteraction =
-        composeRule.onNode(hasText(text(labelId)) and isSelectable())
-
     private fun emailField(): SemanticsNodeInteraction =
         composeRule.onNodeWithText(text(R.string.sign_in_email_label))
 
-    /** The invite step and the Journal have one text field each. */
+    /** The invite step has one text field. */
     private fun inviteField(): SemanticsNodeInteraction = composeRule.onNode(hasSetTextAction())
-
-    private fun entryField(): SemanticsNodeInteraction = composeRule.onNode(hasSetTextAction())
 
     private fun newEntryButton(): SemanticsNodeInteraction =
         composeRule.onNodeWithContentDescription("New entry")

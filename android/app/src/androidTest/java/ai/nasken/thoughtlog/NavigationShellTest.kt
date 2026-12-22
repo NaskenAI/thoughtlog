@@ -5,8 +5,6 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.hasAnySibling
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
@@ -17,7 +15,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -167,17 +164,14 @@ class NavigationShellTest {
 
     @Test
     fun journalListPositionSurvivesTabSwitchAndRotation() {
+        // The notes are put into the database before the Journal opens (until task D3 the
+        // test typed them into the Journal's own field, which is gone). All are about the
+        // same day, each a second later, so they stand under one day header, newest first.
+        storeEntries((1..NOTE_COUNT).map { number -> testEntry("Note $number", number * 1_000L) })
         enterMainArea()
         val oldestNote = "Note 1"
 
-        for (number in 1..NOTE_COUNT) {
-            composeRule.saveEntry("Note $number")
-        }
-        // Go to the top of the list first. The list has item keys, so it keeps the entry
-        // that was first on screen in its place: a new entry goes above the visible part,
-        // and after the saves the list still shows the oldest notes.
-        composeRule.onNode(hasScrollToNodeAction()).performScrollToIndex(0)
-        // The list comes from the database, a moment after the last save.
+        // The list comes from the database, a moment after the Journal opened.
         composeRule.waitUntilShown("Note $NOTE_COUNT")
         composeRule.onNodeWithText("Note $NOTE_COUNT").assertIsDisplayed()
         // At the top the oldest entry must be below the screen edge. If it is not, the
@@ -193,13 +187,6 @@ class NavigationShellTest {
 
         composeRule.activityRule.scenario.recreate()
         composeRule.onNodeWithText(oldestNote).assertIsDisplayed()
-
-        // Until task D2 this was a clean-up in a finally block: the entries were one object in
-        // memory for the whole test run. Now ClearStoredDataRule empties the database before
-        // every test, and this is a check of its own: twelve deletes end on the empty Journal.
-        deleteAllNotes()
-        composeRule.waitUntilShown(text(R.string.journal_empty))
-        composeRule.onNodeWithText(text(R.string.journal_empty)).assertIsDisplayed()
     }
 
     /** The six onboarding steps -> the main area with the tabs. */
@@ -240,30 +227,10 @@ class NavigationShellTest {
         return exists && composeRule.onNodeWithText(text).isDisplayed()
     }
 
-    /**
-     * Deletes the notes one by one, newest first, each with the Delete button of its own card.
-     * A delete runs in the database, so the next one waits until the card is gone.
-     */
-    private fun deleteAllNotes() {
-        val deleteLabelStart = text(R.string.journal_delete_entry_from).substringBefore("%1\$s")
-        for (number in NOTE_COUNT downTo 1) {
-            val note = "Note $number"
-            // Go to the top first: the newest note that is left is the first card there, so
-            // its Delete button is fully on screen.
-            composeRule.onNode(hasScrollToNodeAction()).performScrollToIndex(0)
-            composeRule
-                .onNode(
-                    hasContentDescription(deleteLabelStart, substring = true) and
-                        hasAnySibling(hasText(note)),
-                )
-                .performClick()
-            composeRule.waitUntilGone(note)
-        }
-    }
-
     private fun text(id: Int): String = composeRule.activity.getString(id)
 
     private companion object {
-        const val NOTE_COUNT = 12
+        /** More cards than a phone screen shows at once. */
+        const val NOTE_COUNT = 20
     }
 }

@@ -12,20 +12,22 @@ import org.junit.runner.RunWith
 import java.io.File
 
 /**
- * Where the journal is stored (task D2). Each test saves one entry in the real app and then
- * looks at the files of the app:
+ * Where the journal is stored (task D2). Each test saves one entry or types a draft in the
+ * real app and then looks at the files of the app:
  *  - the database is in the app's private folder, and no other database file is anywhere the
  *    app stores files;
  *  - the entry text is in the database folder and in no other file. That covers
  *    SharedPreferences (`shared_prefs`) and DataStore (`files/datastore`): both are folders
- *    under the private folder.
+ *    under the private folder;
+ *  - the same holds for the text of an unsaved draft (task D3).
  *
  * "Anywhere the app stores files" is: the private folder, the device-protected folder (the one
  * Android can read before the first unlock) and the app's external files, cache and OBB
  * folders. The app has no SharedPreferences, no DataStore, no sign-in tokens (task D5) and no
  * PIN hash (task D1) yet; when they come, this test already watches where the entry text goes.
  *
- * The entry is a test text. A failure message names files, never what is in them.
+ * The entry and the draft are test texts. A failure message names files, never what is in
+ * them.
  */
 @RunWith(AndroidJUnit4::class)
 class LocalStorageTest {
@@ -71,9 +73,32 @@ class LocalStorageTest {
         )
     }
 
+    /**
+     * Task D3: what is typed on the Write screen is kept as an unsaved draft. That is entry
+     * text too, so it must be in the database and nowhere else.
+     */
+    @Test
+    fun theTextOfAnUnsavedDraftIsOnlyInTheDatabase() {
+        composeRule.completeOnboarding()
+        composeRule.openWrite()
+        composeRule.typeEntry(DRAFT_TEXT)
+
+        val databaseFolder = File(context.dataDir, "databases")
+        // The draft is stored a few seconds after it was typed. The wait is also the proof
+        // that this search finds the text where it should be.
+        composeRule.waitUntil(STORAGE_TIMEOUT_MILLIS) {
+            everyFile().any { it.isUnder(databaseFolder) && it.holds(DRAFT_TEXT) }
+        }
+        assertEquals(
+            "files outside the database folder that hold draft text",
+            emptyList<File>(),
+            everyFile().filter { !it.isUnder(databaseFolder) && it.holds(DRAFT_TEXT) },
+        )
+    }
+
     private fun saveOneEntry() {
         composeRule.completeOnboarding()
-        composeRule.saveFirstEntry(ENTRY_TEXT)
+        composeRule.saveEntry(ENTRY_TEXT)
     }
 
     /** Every file in every folder the app can store files in. */
@@ -111,8 +136,9 @@ class LocalStorageTest {
     }
 
     private companion object {
-        // Test text only, obviously not a real entry.
+        // Test texts only, obviously not real entries.
         const val ENTRY_TEXT = "Test entry for the storage check"
+        const val DRAFT_TEXT = "Test draft for the storage check"
 
         val SQLITE_HEADER = "SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)
     }
