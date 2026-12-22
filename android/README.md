@@ -21,13 +21,9 @@ Everything here is synthetic; no real patient data, no secrets.
   data-extraction rules that exclude everything (tested since task D2).
 - Quality gates: `lint.xml` makes four accessibility checks and two hard-coded-text checks fail the
   build (they look at XML layouts and View code; Compose screens are checked by hand, see below),
-  ktlint runs from Gradle, 100 unit tests run on the JVM (the Journal and the Write ViewModel,
-  the rules for the entry text and for the days, the entry repository, the clock, the design
-  tokens and the four onboarding ViewModels), 77 instrumented tests run on the emulator (a
-  smoke test, two journal flow tests, five Journal home tests, fourteen Write tests, six tests
-  of the Journal and the Write screen at 200% font, nine navigation tests, five theme tests,
-  eight component tests, thirteen onboarding tests, seven database tests, three storage tests
-  and four backup-rule tests; 76 on API 26, where one font test does not apply).
+  ktlint runs from Gradle, unit tests run on the JVM and instrumented tests run on the
+  emulator. How many there are after each task, and what they cover, is in "6. Tests for
+  each layer".
 - How the parts fit together and the accessibility plan: the two sections after "Package map".
 
 ## What you need
@@ -148,6 +144,10 @@ repository package so storage and API code can both use it.
   dynamic colour.
 - Fonts: Noto Sans and Noto Sans Kannada are bundled (`res/font`). On Android 8 and 9 Kannada
   is drawn with the phone's own Kannada font (row 22 of `../docs/questions-android.md`).
+  The font family is built once and kept while the app runs (`appFontFamily` in `Type.kt`).
+  Android never frees a typeface once it has made a weight of it, so a new typeface for
+  every start of the screen (a rotation is enough) would take about 1 MB each time.
+  `ThemeFontTest` checks that a second start gets the same family.
 - Components (`ui/components`): the ones task set 1 uses, from design doc section 3: top app
   bar, bottom bar, New entry button, entry card, mood chip, day header, entry chooser sheet,
   label badge, notice banner, confirmation dialog. Each has a light and a dark preview. The
@@ -560,7 +560,10 @@ fake is a small hand-written stand-in for a real class.
   `OnboardingFlowTest` (11: the screen-lock notice) and in `JournalFlowTest` (2: an entry
   that was in the database before the Journal opened), and one more case in
   `OnboardingScreensTest` (the Set app lock step with the notice).
-- Since D3, on the JVM: `EntryTextTest` (7: how the limit counts a letter with a separate
+- Since D3 the app has 100 unit tests, and 78 instrumented tests on API 36 and 77 on API 26,
+  where one font test does not apply. `ThemeFontTest` has one more test (4: the font family
+  is built once for the app).
+  New with D3, on the JVM: `EntryTextTest` (7: how the limit counts a letter with a separate
   accent, emoji and Kannada, and that the typed text is not changed), `JournalDaysTest` (4:
   the grouping by day on the phone's clock), `WriteViewModelTest` (30: the limit, Save, the
   mood, the day and time, the discard prompt, the draft every few seconds and when the screen
