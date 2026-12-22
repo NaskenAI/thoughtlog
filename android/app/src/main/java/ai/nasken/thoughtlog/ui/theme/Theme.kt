@@ -21,7 +21,8 @@ fun ThoughtLogTheme(
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    // Building the font family opens the bundled font files, so it is done once and kept.
+    // The font family is built once for the whole app (see appFontFamily). The type scale made
+    // from it is kept while this theme is on screen.
     val appTypography = remember(context) { typography(appFontFamily(context)) }
 
     CompositionLocalProvider(

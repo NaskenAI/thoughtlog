@@ -21,6 +21,7 @@ import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertSame
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -90,6 +91,20 @@ class ThemeFontTest {
             .mapNotNull { glyphs.getFont(it).file }
             .distinct()
         assertEquals("Fonts taken from the system", emptyList<File>(), systemFonts)
+    }
+
+    /**
+     * A screen that starts again (a rotation is enough) comes with a new context. It must get
+     * the font family that was built before: Android keeps every weight made from a typeface,
+     * with its font files, until the app ends, so a new typeface for every start would fill
+     * the memory.
+     */
+    @Test
+    fun theFontFamilyIsBuiltOnceForTheApp() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val afterARestart = context.createConfigurationContext(context.resources.configuration)
+
+        assertSame(appFontFamily(context), appFontFamily(afterARestart))
     }
 
     /**

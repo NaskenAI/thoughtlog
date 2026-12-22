@@ -2,6 +2,7 @@ package ai.nasken.thoughtlog.ui.navigation
 
 import ai.nasken.thoughtlog.feature.help.HelpScreen
 import ai.nasken.thoughtlog.feature.journal.JournalRoute
+import ai.nasken.thoughtlog.feature.journal.WriteRoute
 import ai.nasken.thoughtlog.feature.lock.LockRoute
 import ai.nasken.thoughtlog.feature.me.MeScreen
 import ai.nasken.thoughtlog.feature.onboarding.HowItWorksScreen
@@ -23,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraphBuilder
@@ -34,16 +36,17 @@ import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 
 /**
- * Onboarding (six steps) -> the main area with three tabs. Help opens above a step or a tab.
- * The one NavController lives here. Screens only get callbacks, so they stay easy to
- * preview and to test.
+ * Onboarding (six steps) -> the main area with three tabs. Help opens above a step or a tab,
+ * Write above the Journal. The one NavController lives here. Screens only get callbacks, so
+ * they stay easy to preview and to test.
  */
 @Composable
 fun ThoughtLogNavHost() {
     val navController = rememberNavController()
 
     // The tab on screen: the tab whose nested graph holds the current screen.
-    // null means no tab is on screen (Onboarding, Lock, Help), and then there is no bottom bar.
+    // null means no tab is on screen (Onboarding, Lock, Write, Help), and then there is no
+    // bottom bar.
     val backStackEntry by navController.currentBackStackEntryAsState()
     val entryTab = TopLevelTab.entries.firstOrNull { tab ->
         backStackEntry?.destination?.hierarchy?.any { it.hasRoute(tab.route::class) } == true
@@ -109,13 +112,41 @@ fun ThoughtLogNavHost() {
             }
             // Each tab is a nested graph, so later screens can go inside a tab.
             navigation<JournalTab>(startDestination = Journal) {
-                composable<Journal> { JournalRoute(onHelp = openHelp) }
+                composable<Journal> { entry ->
+                    // The Write screen leaves a note here when it saved an entry. It is kept
+                    // with this screen's saved state, so it is not lost on the way back.
+                    val entrySaved by entry.savedStateHandle
+                        .getStateFlow(ENTRY_SAVED, false)
+                        .collectAsStateWithLifecycle()
+                    JournalRoute(
+                        onWrite = { navController.navigate(Write) { launchSingleTop = true } },
+                        onHelp = openHelp,
+                        entrySaved = entrySaved,
+                        onEntrySavedHandled = { entry.savedStateHandle[ENTRY_SAVED] = false },
+                    )
+                }
             }
             navigation<SummariesTab>(startDestination = Summaries) {
                 composable<Summaries> { SummariesScreen(onHelp = openHelp) }
             }
             navigation<MeTab>(startDestination = Me) {
                 composable<Me> { MeScreen(onHelp = openHelp) }
+            }
+            // Write is outside the tabs, like Help: a full-screen editor without the bottom
+            // bar (design doc section 6.1).
+            composable<Write> {
+                WriteRoute(
+                    onSaved = {
+                        // The Journal is the screen under Write: it says "Saved".
+                        navController.previousBackStackEntry
+                            ?.savedStateHandle
+                            ?.set(ENTRY_SAVED, true)
+                        navController.popBackStack<Write>(inclusive = true)
+                    },
+                    // Pops only Write, so a second call cannot remove the Journal under it.
+                    onClosed = { navController.popBackStack<Write>(inclusive = true) },
+                    onHelp = openHelp,
+                )
             }
             composable<Help> {
                 HelpScreen(
@@ -194,3 +225,6 @@ private fun NavGraphBuilder.onboardingGraph(
         }
     }
 }
+
+/** The key of the note "an entry was saved", which the Write screen leaves for the Journal. */
+private const val ENTRY_SAVED = "entrySaved"

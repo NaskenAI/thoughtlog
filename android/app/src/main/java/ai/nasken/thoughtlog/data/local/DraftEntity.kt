@@ -6,9 +6,8 @@ import androidx.room.PrimaryKey
 
 /**
  * The `draft` table: the one entry the patient has typed and not saved yet. There is at most
- * one row, so its key is always [SINGLE_ID]. Nothing writes it before the Write screen (task
- * D3); the table is here now, so that version 1 of the database already has it and task set 1
- * needs no migration.
+ * one row, so its key is always [SINGLE_ID]. The Write screen writes it since task D3. The
+ * table has been in version 1 of the database since task D2, so task set 1 needs no migration.
  *
  * @property writtenAt the moment the entry is about, or null while the patient chose none
  * @property moodRating 1 to 5, or null when no mood is chosen

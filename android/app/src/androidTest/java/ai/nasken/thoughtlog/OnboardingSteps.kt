@@ -72,4 +72,5 @@ fun AppRule.passSetAppLock() {
     onNodeWithText(text(R.string.onboarding_continue)).press()
 }
 
-private fun AppRule.text(id: Int): String = activity.getString(id)
+/** Not from the activity of the test: a test may have closed it (WriteFlowTest). */
+private fun text(id: Int): String = appString(id)

@@ -1,9 +1,13 @@
 package ai.nasken.thoughtlog.data.repository
 
+import ai.nasken.thoughtlog.data.local.DraftDao
+import ai.nasken.thoughtlog.data.local.DraftEntity
 import ai.nasken.thoughtlog.data.local.EntryDao
 import ai.nasken.thoughtlog.data.local.EntryEntity
 import ai.nasken.thoughtlog.data.model.DataError
 import ai.nasken.thoughtlog.data.model.DataResult
+import ai.nasken.thoughtlog.data.model.EntryDraft
+import ai.nasken.thoughtlog.data.model.EntryText
 import ai.nasken.thoughtlog.data.model.JournalEntry
 import android.database.SQLException
 import kotlinx.coroutines.flow.Flow
@@ -13,39 +17,70 @@ import java.util.UUID
 import javax.inject.Inject
 
 /**
- * Journal entries in the Room database, in the app's private storage (task D2). Room entities
- * stay inside `data/`: this class turns them into [JournalEntry].
+ * Journal entries and the unsaved draft in the Room database, in the app's private storage
+ * (task D2). Room entities stay inside `data/`: this class turns them into [JournalEntry] and
+ * [EntryDraft].
  */
 class RoomEntryRepository @Inject constructor(
     private val entryDao: EntryDao,
+    private val draftDao: DraftDao,
     private val clock: Clock,
 ) : EntryRepository {
     override fun observeEntries(): Flow<List<JournalEntry>> =
         entryDao.observeAll().map { entities -> entities.map { it.toModel() } }
 
-    override suspend fun addEntry(text: String): DataResult<JournalEntry> {
-        val trimmed = text.trim()
-        require(trimmed.isNotEmpty()) { "Entry text must not be blank" }
-        require(trimmed.length <= JournalEntry.MAX_TEXT_LENGTH) { "Entry text is too long" }
+    override suspend fun addEntry(
+        text: String,
+        writtenAtEpochMillis: Long,
+        isPrivate: Boolean,
+        mood: Int?,
+    ): DataResult<JournalEntry> {
+        // NFC first: the limit is counted on this form, and this form is saved (row 2 of
+        // docs/questions-android.md).
+        val stored = EntryText.normalize(text).trim()
+        require(stored.isNotEmpty()) { "Entry text must not be blank" }
+        require(EntryText.length(stored) <= JournalEntry.MAX_TEXT_LENGTH) {
+            "Entry text is too long"
+        }
+        require(mood == null || mood in JournalEntry.MOODS) { "Mood must be 1 to 5" }
         val now = clock.millis()
         val entity = EntryEntity(
             // Made on the phone, so an entry has its id before any server knows it (FR-P-70).
             id = UUID.randomUUID().toString(),
-            text = trimmed,
-            writtenAt = now,
-            isPrivate = false,
-            moodRating = null,
+            text = stored,
+            writtenAt = writtenAtEpochMillis,
+            isPrivate = isPrivate,
+            moodRating = mood,
             createdAt = now,
             updatedAt = now,
         )
         return storage {
-            entryDao.insert(entity)
+            entryDao.insertAndClearDraft(entity)
             entity.toModel()
         }
     }
 
     override suspend fun deleteEntry(id: String): DataResult<Unit> =
         storage { entryDao.deleteById(id) }
+
+    override suspend fun getDraft(): DataResult<EntryDraft?> =
+        storage { draftDao.get()?.toModel() }
+
+    override suspend fun saveDraft(draft: EntryDraft): DataResult<Unit> =
+        storage {
+            draftDao.save(
+                DraftEntity(
+                    // As it was typed: a draft comes back exactly as the patient left it.
+                    text = draft.text,
+                    writtenAt = draft.writtenAtEpochMillis,
+                    isPrivate = draft.isPrivate,
+                    moodRating = draft.mood,
+                    updatedAt = clock.millis(),
+                ),
+            )
+        }
+
+    override suspend fun clearDraft(): DataResult<Unit> = storage { draftDao.clear() }
 
     /**
      * Runs one database call. A database error becomes [DataError.Storage]. The exception
@@ -67,5 +102,13 @@ class RoomEntryRepository @Inject constructor(
             mood = moodRating,
             createdAtEpochMillis = createdAt,
             updatedAtEpochMillis = updatedAt,
+        )
+
+    private fun DraftEntity.toModel(): EntryDraft =
+        EntryDraft(
+            text = text,
+            writtenAtEpochMillis = writtenAt,
+            isPrivate = isPrivate,
+            mood = moodRating,
         )
 }

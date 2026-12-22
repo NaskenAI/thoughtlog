@@ -3,78 +3,112 @@ package ai.nasken.thoughtlog.feature.journal
 import ai.nasken.thoughtlog.R
 import ai.nasken.thoughtlog.data.model.JournalEntry
 import ai.nasken.thoughtlog.ui.components.ComponentSizes
+import ai.nasken.thoughtlog.ui.components.DayHeader
+import ai.nasken.thoughtlog.ui.components.EmptyState
+import ai.nasken.thoughtlog.ui.components.EntryCard
+import ai.nasken.thoughtlog.ui.components.EntryChooserSheet
+import ai.nasken.thoughtlog.ui.components.EntryType
 import ai.nasken.thoughtlog.ui.components.NewEntryButton
-import ai.nasken.thoughtlog.ui.components.PrimaryButton
 import ai.nasken.thoughtlog.ui.components.ThoughtLogTopAppBar
+import ai.nasken.thoughtlog.ui.components.moodWord
 import ai.nasken.thoughtlog.ui.navigation.TestTags
 import ai.nasken.thoughtlog.ui.theme.Spacing
 import ai.nasken.thoughtlog.ui.theme.ThoughtLogTheme
-import android.text.format.DateUtils
-import androidx.compose.foundation.layout.Column
+import android.content.res.Configuration
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Card
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.launch
+import java.time.LocalDate
 
-/** Connects the screen to its ViewModel. Keep this thin so [JournalScreen] stays previewable. */
+/**
+ * Connects the screen to its ViewModel. Keep this thin so [JournalScreen] stays previewable.
+ * [entrySaved] is true when the Write screen saved an entry and came back here;
+ * [onEntrySavedHandled] takes that note away again.
+ */
 @Composable
 fun JournalRoute(
+    onWrite: () -> Unit,
     onHelp: () -> Unit,
+    entrySaved: Boolean,
+    onEntrySavedHandled: () -> Unit,
     viewModel: JournalViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    // Midnight may have passed while the Journal was not in front: then "Today" is another day.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onResumed() }
+    val currentOnEntrySavedHandled by rememberUpdatedState(onEntrySavedHandled)
+    LaunchedEffect(entrySaved) {
+        if (entrySaved) {
+            viewModel.onEntrySaved()
+            currentOnEntrySavedHandled()
+        }
+    }
     JournalScreen(
         uiState = uiState,
-        onDraftChanged = viewModel::onDraftChanged,
-        onSave = viewModel::saveDraft,
-        onDelete = viewModel::deleteEntry,
+        onNewEntry = viewModel::onNewEntry,
+        onChooserClosed = viewModel::onChooserClosed,
+        onWrite = {
+            viewModel.onChooserClosed()
+            onWrite()
+        },
+        onMessageShown = viewModel::onMessageShown,
         onHelp = onHelp,
     )
 }
 
+/**
+ * The Journal home (design doc section 5): the entries under their days, newest first, and
+ * the New entry button, which opens the chooser. An entry card has no tap action until task
+ * D4 brings the entry detail.
+ */
 @Composable
 fun JournalScreen(
     uiState: JournalUiState,
-    onDraftChanged: (String) -> Unit,
-    onSave: () -> Unit,
-    onDelete: (String) -> Unit,
+    onNewEntry: () -> Unit,
+    onChooserClosed: () -> Unit,
+    onWrite: () -> Unit,
+    onMessageShown: () -> Unit,
     onHelp: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Until task D3 brings the Write screen, "New entry" leads to the entry field of this
-    // screen: it gets the focus and the keyboard opens.
-    val entryField = remember { FocusRequester() }
-    val keyboard = LocalSoftwareKeyboardController.current
     val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val message = uiState.message?.let { stringResource(it.words()) }
+    val currentOnMessageShown by rememberUpdatedState(onMessageShown)
+    LaunchedEffect(message) {
+        if (message != null) {
+            try {
+                snackbarHostState.showSnackbar(message)
+            } finally {
+                // Also when the screen is left while the snackbar shows: on the way back
+                // the message does not show a second time.
+                currentOnMessageShown()
+            }
+        }
+    }
+    // Free room as high as the New entry button plus the space above and below it: the
+    // last line can be scrolled clear of the button.
+    val buttonRoom = Spacing.m + ComponentSizes.NewEntryButtonHeight + Spacing.m
     Scaffold(
         modifier = modifier.testTag(TestTags.JOURNAL_SCREEN),
         topBar = {
@@ -83,115 +117,89 @@ fun JournalScreen(
                 onHelp = onHelp,
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         // Scaffold puts it at the bottom end, above the bottom bar of the tabs.
         floatingActionButton = {
-            NewEntryButton(
-                onClick = {
-                    scope.launch {
-                        // The entry field is the first item of the list, and a lazy list drops
-                        // an item that is scrolled out of sight. Asking a field that is not
-                        // there for the focus throws. So first back to the start.
-                        listState.scrollToItem(0)
-                        entryField.requestFocus()
-                        keyboard?.show()
-                    }
-                },
-            )
+            // Design doc section 5: it shrinks to the round button while the list scrolls
+            // down. A scroll back up brings the words back.
+            NewEntryButton(onClick = onNewEntry, expanded = !listState.lastScrolledForward)
         },
     ) { innerPadding ->
-        // One list for everything under the top bar, so at a large font all of it can be
-        // scrolled into sight. The list ends with free room as high as the New entry button
-        // plus the space above and below it: the last line can be scrolled clear of the button.
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = Spacing.m),
-            state = listState,
-            contentPadding = PaddingValues(
-                bottom = Spacing.m + ComponentSizes.NewEntryButtonHeight + Spacing.m,
-            ),
-        ) {
-            item {
-                OutlinedTextField(
-                    value = uiState.draft,
-                    onValueChange = onDraftChanged,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(entryField),
-                    label = { Text(stringResource(R.string.journal_draft_label)) },
-                    supportingText = {
-                        Text(stringResource(R.string.journal_chars_left, uiState.remainingChars))
-                    },
-                    minLines = 3,
-                )
-                Spacer(Modifier.height(Spacing.s))
-                PrimaryButton(
-                    text = stringResource(R.string.journal_save),
-                    onClick = onSave,
-                    enabled = uiState.canSave,
-                )
-                Spacer(Modifier.height(Spacing.m))
-            }
-            if (uiState.showsEmptyState) {
-                item {
-                    Text(
-                        text = stringResource(R.string.journal_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-            } else {
-                items(uiState.entries, key = { it.id }) { entry ->
-                    EntryCard(entry = entry, onDelete = { onDelete(entry.id) })
-                    Spacer(Modifier.height(Spacing.s))
+        if (uiState.showsEmptyState) {
+            EmptyState(
+                text = stringResource(R.string.journal_empty),
+                modifier = Modifier
+                    .padding(innerPadding)
+                    .padding(bottom = buttonRoom),
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                state = listState,
+                contentPadding = PaddingValues(bottom = buttonRoom),
+            ) {
+                uiState.days.forEach { day ->
+                    // The header of a day stays at the top while its entries scroll under it.
+                    stickyHeader(key = day.date.toEpochDay()) { _ ->
+                        DayHeader(
+                            title = dayWords(day.label, day.entries.first().writtenAtEpochMillis),
+                            count = day.entries.size,
+                        )
+                    }
+                    items(items = day.entries, key = { it.id }) { entry ->
+                        EntryCard(
+                            type = EntryType.TYPED,
+                            time = timeWords(entry.writtenAtEpochMillis),
+                            preview = entry.text,
+                            modifier = Modifier.padding(
+                                start = Spacing.m,
+                                end = Spacing.m,
+                                bottom = Spacing.cardGap,
+                            ),
+                            mood = entry.mood?.let { stringResource(moodWord(it)) },
+                            isPrivate = entry.isPrivate,
+                        )
+                    }
                 }
             }
         }
+    }
+    if (uiState.chooserOpen) {
+        // Task set 1 has only typed entries, so the chooser shows only Write.
+        EntryChooserSheet(onDismiss = onChooserClosed, onWrite = onWrite)
     }
 }
 
-@Composable
-private fun EntryCard(
-    entry: JournalEntry,
-    onDelete: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Card(modifier = modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(Spacing.cardGap)) {
-            Text(text = entry.text, style = MaterialTheme.typography.bodyLarge)
-            // TalkBack must name the entry, not only the action (design doc, Accessibility).
-            // DateUtils follows the phone's language and 12/24-hour setting.
-            val createdAt = DateUtils.formatDateTime(
-                LocalContext.current,
-                entry.createdAtEpochMillis,
-                DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME,
-            )
-            val deleteLabel = stringResource(R.string.journal_delete_entry_from, createdAt)
-            TextButton(
-                onClick = onDelete,
-                modifier = Modifier.semantics { contentDescription = deleteLabel },
-            ) {
-                Text(stringResource(R.string.journal_delete))
-            }
-        }
+@StringRes
+private fun JournalMessage.words(): Int =
+    when (this) {
+        JournalMessage.Saved -> R.string.journal_saved
     }
-}
 
 @Preview(showBackground = true)
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun JournalScreenPreview() {
+    // Preview texts only, obviously not real entries. The times are counted from 1970.
+    val today = listOf(
+        previewEntry(id = "3", text = "Slept well.", hour = 21, mood = 3),
+        previewEntry(id = "2", text = "A walk by the lake.", hour = 8, isPrivate = true),
+    )
+    val yesterday = listOf(previewEntry(id = "1", text = "First entry.", hour = -4))
     ThoughtLogTheme {
         JournalScreen(
             uiState = JournalUiState(
-                draft = "Today was calm.",
-                entries = listOf(
-                    previewEntry(id = "2", text = "Slept well."),
-                    previewEntry(id = "1", text = "First entry."),
+                days = listOf(
+                    JournalDay(LocalDate.ofEpochDay(0), DayLabel.Today, today),
+                    JournalDay(LocalDate.ofEpochDay(-1), DayLabel.Yesterday, yesterday),
                 ),
             ),
-            onDraftChanged = {},
-            onSave = {},
-            onDelete = {},
+            onNewEntry = {},
+            onChooserClosed = {},
+            onWrite = {},
+            onMessageShown = {},
             onHelp = {},
         )
     }
@@ -200,13 +208,18 @@ private fun JournalScreenPreview() {
 private fun previewEntry(
     id: String,
     text: String,
-): JournalEntry =
-    JournalEntry(
+    hour: Int,
+    isPrivate: Boolean = false,
+    mood: Int? = null,
+): JournalEntry {
+    val millis = hour * 3_600_000L
+    return JournalEntry(
         id = id,
         text = text,
-        writtenAtEpochMillis = 0L,
-        isPrivate = false,
-        mood = null,
-        createdAtEpochMillis = 0L,
-        updatedAtEpochMillis = 0L,
+        writtenAtEpochMillis = millis,
+        isPrivate = isPrivate,
+        mood = mood,
+        createdAtEpochMillis = millis,
+        updatedAtEpochMillis = millis,
     )
+}

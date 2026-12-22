@@ -9,5 +9,6 @@ object TestTags {
     const val SUMMARIES_SCREEN = "summaries_screen"
     const val ME_SCREEN = "me_screen"
     const val HELP_SCREEN = "help_screen"
+    const val WRITE_SCREEN = "write_screen"
     const val BOTTOM_BAR = "bottom_bar"
 }

@@ -3,6 +3,7 @@ package ai.nasken.thoughtlog.data.local
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 /** The queries on the `entries` table. Only the repository calls them. */
@@ -17,6 +18,22 @@ interface EntryDao {
 
     @Insert
     suspend fun insert(entry: EntryEntity)
+
+    /**
+     * Stores a new entry and removes the draft it was written from, both or neither. Without
+     * the transaction a saved entry could stay behind as a draft too, when the app is stopped
+     * between the two steps. The draft goes first: if the entry then cannot be stored, the
+     * transaction brings the draft back (ThoughtLogDatabaseTest shows it).
+     */
+    @Transaction
+    suspend fun insertAndClearDraft(entry: EntryEntity) {
+        clearDraft()
+        insert(entry)
+    }
+
+    /** The same query as [DraftDao.clear]: a transaction of this DAO can only call its own. */
+    @Query("DELETE FROM draft")
+    suspend fun clearDraft()
 
     @Query("DELETE FROM entries WHERE id = :id")
     suspend fun deleteById(id: String)
