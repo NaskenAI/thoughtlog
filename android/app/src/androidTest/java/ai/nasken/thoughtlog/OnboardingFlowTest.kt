@@ -1,6 +1,7 @@
 package ai.nasken.thoughtlog
 
 import ai.nasken.thoughtlog.ui.navigation.TestTags
+import android.app.KeyguardManager
 import android.content.res.Configuration
 import android.provider.Settings
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -86,6 +87,29 @@ class OnboardingFlowTest {
         composeRule.waitUntilShown(emptyJournal)
         composeRule.onNodeWithText(emptyJournal).assertIsDisplayed()
         newEntryButton().assertIsDisplayed()
+    }
+
+    /**
+     * Task D2: on a phone without a screen lock the Set app lock step suggests setting one, and
+     * on a phone with a screen lock it says nothing. The test asks the phone which of the two
+     * it is, so it holds on both.
+     */
+    @Test
+    fun theScreenLockNoticeShowsOnlyOnAPhoneWithoutAScreenLock() {
+        composeRule.passWelcome()
+        composeRule.passSignIn()
+        composeRule.passInviteCode()
+        composeRule.passHowItWorks()
+        composeRule.passParticipantNotice()
+        step(6).assertIsDisplayed()
+
+        val notice = composeRule.onNodeWithText(text(R.string.lock_setup_no_screen_lock))
+        val keyguard = composeRule.activity.getSystemService(KeyguardManager::class.java)
+        if (keyguard.isDeviceSecure) {
+            notice.assertDoesNotExist()
+        } else {
+            notice.assertIsDisplayed()
+        }
     }
 
     @Test

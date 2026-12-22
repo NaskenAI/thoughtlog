@@ -6,6 +6,8 @@ import ai.nasken.thoughtlog.data.repository.FakeSignInRepository
 import ai.nasken.thoughtlog.data.repository.InviteRepository
 import ai.nasken.thoughtlog.data.repository.RoomEntryRepository
 import ai.nasken.thoughtlog.data.repository.SignInRepository
+import ai.nasken.thoughtlog.security.DeviceLock
+import ai.nasken.thoughtlog.security.KeyguardDeviceLock
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -29,4 +31,7 @@ abstract class AppModule {
     @Binds
     @Singleton
     abstract fun bindInviteRepository(impl: FakeInviteRepository): InviteRepository
+
+    @Binds
+    abstract fun bindDeviceLock(impl: KeyguardDeviceLock): DeviceLock
 }

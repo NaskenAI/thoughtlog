@@ -1,6 +1,7 @@
 package ai.nasken.thoughtlog.feature.onboarding
 
 import ai.nasken.thoughtlog.R
+import ai.nasken.thoughtlog.ui.components.NoticeBanner
 import ai.nasken.thoughtlog.ui.components.PrimaryButton
 import ai.nasken.thoughtlog.ui.theme.Sizes
 import ai.nasken.thoughtlog.ui.theme.Spacing
@@ -29,6 +30,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 private const val STEP = 6
@@ -42,6 +45,9 @@ fun SetAppLockRoute(
     viewModel: SetAppLockViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    // Also when the patient comes back from the phone's settings: a screen lock set there
+    // takes the notice away.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onResumed() }
     // "The step is finished" is a one-off event kept as state: go on, then say it is done.
     val currentOnDone by rememberUpdatedState(onDone)
     LaunchedEffect(uiState.done) {
@@ -64,7 +70,8 @@ fun SetAppLockRoute(
 /**
  * Step 6 of onboarding (design doc section 4): a PIN of 4 to 6 digits, typed twice, and the
  * fingerprint or face switch. The switch only keeps its state here; task D1 adds the prompt
- * and the lock itself.
+ * and the lock itself. On a phone without a screen lock a notice suggests setting one (task
+ * D2).
  */
 @Composable
 fun SetAppLockScreen(
@@ -91,6 +98,10 @@ fun SetAppLockScreen(
             )
         },
     ) {
+        // First on the step, so it is seen without scrolling, also at 200% font.
+        if (uiState.showScreenLockNotice) {
+            NoticeBanner(text = stringResource(R.string.lock_setup_no_screen_lock))
+        }
         Text(
             text = stringResource(R.string.lock_setup_explains),
             style = MaterialTheme.typography.bodyLarge,
@@ -156,7 +167,11 @@ fun SetAppLockScreen(
 private fun SetAppLockScreenPreview() {
     ThoughtLogTheme {
         SetAppLockScreen(
-            uiState = SetAppLockUiState(pin = "1234", confirmPin = "12"),
+            uiState = SetAppLockUiState(
+                pin = "1234",
+                confirmPin = "12",
+                showScreenLockNotice = true,
+            ),
             onPinChanged = {},
             onConfirmPinChanged = {},
             onUseBiometricsChanged = {},

@@ -1,5 +1,6 @@
 package ai.nasken.thoughtlog.feature.onboarding
 
+import ai.nasken.thoughtlog.security.DeviceLock
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -17,6 +18,11 @@ data class SetAppLockUiState(
     val pin: String = "",
     val confirmPin: String = "",
     val useBiometrics: Boolean = false,
+    /**
+     * True while the phone itself has no screen lock: the step then suggests setting one,
+     * because Android protects what the app stores with that lock (task D2).
+     */
+    val showScreenLockNotice: Boolean = false,
     /**
      * True when the step is finished. A one-off event kept as state (README, "UI state and
      * one-off events"): the Route goes to the Journal and calls
@@ -40,10 +46,15 @@ data class SetAppLockUiState(
  * real lock comes with task D1.
  */
 @HiltViewModel
-class SetAppLockViewModel @Inject constructor(private val savedState: SavedStateHandle) :
-    ViewModel() {
+class SetAppLockViewModel @Inject constructor(
+    private val savedState: SavedStateHandle,
+    private val deviceLock: DeviceLock,
+) : ViewModel() {
     private val state = MutableStateFlow(
-        SetAppLockUiState(useBiometrics = savedState[KEY_USE_BIOMETRICS] ?: false),
+        SetAppLockUiState(
+            useBiometrics = savedState[KEY_USE_BIOMETRICS] ?: false,
+            showScreenLockNotice = !deviceLock.isSecure(),
+        ),
     )
     val uiState: StateFlow<SetAppLockUiState> = state.asStateFlow()
 
@@ -58,6 +69,14 @@ class SetAppLockViewModel @Inject constructor(private val savedState: SavedState
     fun onUseBiometricsChanged(useBiometrics: Boolean) {
         state.value = state.value.copy(useBiometrics = useBiometrics)
         savedState[KEY_USE_BIOMETRICS] = useBiometrics
+    }
+
+    /**
+     * The Route calls this each time the step comes to the front. The patient may have set a
+     * screen lock in the phone's settings meanwhile; then the notice goes away.
+     */
+    fun onResumed() {
+        state.value = state.value.copy(showScreenLockNotice = !deviceLock.isSecure())
     }
 
     /**
