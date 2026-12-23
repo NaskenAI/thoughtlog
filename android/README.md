@@ -566,7 +566,7 @@ fake is a small hand-written stand-in for a real class.
   `OnboardingFlowTest` (11: the screen-lock notice) and in `JournalFlowTest` (2: an entry
   that was in the database before the Journal opened), and one more case in
   `OnboardingScreensTest` (the Set app lock step with the notice).
-- Since D3 the app has 100 unit tests, and 80 instrumented tests on API 36 and 79 on API 26,
+- Since D3 the app has 100 unit tests, and 81 instrumented tests on API 36 and 80 on API 26,
   where one font test does not apply. `ThemeFontTest` has one more test (4: the font family
   is built once for the app).
   New with D3, on the JVM: `EntryTextTest` (7: how the limit counts a letter with a separate
@@ -577,10 +577,11 @@ fake is a small hand-written stand-in for a real class.
   `RoomEntryRepositoryTest` (now 14: NFC, the draft, a mood outside 1 to 5).
   `JournalViewModelTest` is rewritten for the new Journal (8: the days, midnight, a new time
   zone, the chooser, the "Saved" message); its old tests of the entry field, the cut at the
-  limit and delete went with the walking skeleton. On the emulator: `WriteFlowTest` (14: Save
-  and "Saved", Close with and without text, the phone's Back, Discard, 10,001 and 10,000
-  characters, mood and private on the saved card, the two pickers, Help and back, a rotation,
-  and an entry and the unsaved draft after the app's screen was closed and started again),
+  limit and delete went with the walking skeleton. On the emulator: `WriteFlowTest` (15: the
+  keyboard every time Write opens (see the next point), Save and "Saved", Close with and
+  without text, the phone's Back, Discard, 10,001 and 10,000 characters, mood and private on
+  the saved card, the two pickers, Help and back, a rotation, and an entry and the unsaved
+  draft after the app's screen was closed and started again),
   `JournalHomeTest` (5: the day headers in order, the chooser with only Write, the chooser
   after a rotation and after Write, the button that shrinks), `WriteLargeFontTest` (5: four
   states of the screen at 100% and 200% font in a 360 x 640 dp frame, its discard dialog and
@@ -595,6 +596,16 @@ fake is a small hand-written stand-in for a real class.
   the focus to the entry field" tested the walking skeleton's field. `NavigationShellTest`
   puts its 20 notes into the database itself. A restart in a device test closes the app's
   screen and starts it again; the app's process cannot be ended from a test that runs in it.
+- Found on the Android 8 emulator (API 26) and fixed in `WriteScreen.kt`: the Write screen
+  gives its field the focus when it opens, and that opens the keyboard. In 2 of 20 openings
+  from the chooser the keyboard had not opened there after 4 seconds. The chooser sheet is a
+  window of its own. The Route now also asks for the keyboard once its own window has the
+  focus; after that the keyboard opened in 240 of 240 openings. Both numbers were measured on
+  the branch of a later task, which has this screen too. The new `WriteFlowTest` test opens
+  Write ten times, and each time the keyboard must show. It is skipped where the phone keeps
+  the on-screen keyboard away. The two keyboard helpers of the device tests are in
+  `Keyboard.kt`; `OnboardingFlowTest` keeps its own check of the setting and its
+  `keyboardTop()`.
 - Device tests share stored data since D2: one run uses one installed app with one database.
   `ClearStoredDataRule` empties every table before each test of a class that starts the real
   app. It stands outside the Compose rule (`order = 0`), so it runs before the app starts.

@@ -26,6 +26,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,8 +38,9 @@ import org.junit.runner.RunWith
  *
  * The words of the design doc are typed here on purpose: a test fails when the wording in
  * strings.xml drifts. So are the proposed words (docs/questions-android.md, rows 33 and 35).
- * The tests type through Compose's test hooks, so nothing depends on the keyboard app. All
- * entry texts are test texts.
+ * The tests type through Compose's test hooks, so nothing depends on the keyboard app. One
+ * test looks at the on-screen keyboard itself; it is skipped where the phone keeps it away.
+ * All entry texts are test texts.
  */
 @RunWith(AndroidJUnit4::class)
 class WriteFlowTest {
@@ -73,6 +75,31 @@ class WriteFlowTest {
         dateLine().assert(hasText("Today, ", substring = true))
         composeRule.onNodeWithText("Mood").assertIsDisplayed()
         keepPrivate().assertIsDisplayed().assertIsNotSelected()
+    }
+
+    /**
+     * The keyboard opens with the Write screen, every time. The chooser sheet is a window of
+     * its own: on the Android 8 emulator the keyboard stayed away in about one of ten openings
+     * as long as the screen asked for it only once. Hence ten openings.
+     */
+    @Test
+    fun theKeyboardOpensEveryTimeWriteOpens() {
+        assumeTrue(
+            "this device keeps the on-screen keyboard away",
+            composeRule.onScreenKeyboardShows(),
+        )
+        composeRule.completeOnboarding()
+
+        repeat(OPENINGS) {
+            composeRule.openWrite()
+            composeRule.waitUntil(KEYBOARD_TIMEOUT_MILLIS) { composeRule.keyboardHeight() > 0 }
+
+            // Nothing was typed, so Close asks nothing. The keyboard of this opening must be
+            // gone before the next opening is looked at.
+            close().performClick()
+            composeRule.waitUntilScreenShown(TestTags.JOURNAL_SCREEN)
+            composeRule.waitUntil(KEYBOARD_TIMEOUT_MILLIS) { composeRule.keyboardHeight() == 0 }
+        }
     }
 
     /** TalkBack names the action and its object (the proposed labels of row 33). */
@@ -372,5 +399,8 @@ class WriteFlowTest {
         const val DISCARD_TITLE = "Discard this entry?"
         const val ONE_OVER_THE_LIMIT =
             "This entry is 1 character over the limit of 10,000. Shorten it to save."
+
+        const val OPENINGS = 10
+        const val KEYBOARD_TIMEOUT_MILLIS = 10_000L
     }
 }

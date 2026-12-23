@@ -44,6 +44,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -51,6 +52,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -69,6 +72,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.first
 import kotlin.math.max
 
 /** Connects the Write screen to its ViewModel. Thin, so [WriteScreen] stays previewable. */
@@ -109,8 +113,17 @@ fun WriteRoute(
     // can type at once. The Route asks for it, so a preview or a layout test of the screen
     // alone opens no keyboard.
     val fieldFocus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val windowInfo = LocalWindowInfo.current
     LaunchedEffect(uiState.isLoading) {
-        if (!uiState.isLoading) fieldFocus.requestFocus()
+        if (!uiState.isLoading) {
+            fieldFocus.requestFocus()
+            // The chooser sheet is a window of its own and may still have the window focus.
+            // Android 8 then does not always open the keyboard (seen on the API 26 emulator
+            // in about one of ten openings): ask again once this window has the focus.
+            snapshotFlow { windowInfo.isWindowFocused }.first { it }
+            keyboard?.show()
+        }
     }
     WriteScreen(
         uiState = uiState,
