@@ -308,7 +308,7 @@ The checker runs with the `validate-corpus` command in `pipeline/`, and in CI on
 | --- | --- |
 | `id` | not stored as it is. The loader makes a fixed `client_entry_id` from the persona ID and entry ID, so loading twice adds nothing new. |
 | `text` | `entry_body.body_text` |
-| `written_at`, `entry_date` | `entry.written_at`, `entry.entry_date` |
+| `written_at`, `entry_date` | `entry.written_at` (stored in UTC), `entry.entry_date`. The database has no default for `entry_date`, so if the file leaves it out, the loader works it out from the local date in `written_at`'s own offset before it stores the entry. |
 | `private` | `entry.is_private` |
 | `mood` | `entry.mood_rating` |
 | `language`, `tags` | not stored |
@@ -345,7 +345,7 @@ Sandesh answered these on pull request 31 on 16 December 2026. Questions 1 to 3 
 - [x] Sandesh: questions 1 to 3, A and B (pull request 31, 16 December 2026).
 - [ ] Sandesh: the changes in draft 2, the two details in section 13, and the content rules.
 - [ ] Sumukha: the entry fields match the entries table.
-- [ ] Dimple: the entry fields match the data model.
+- [x] Dimple: the entry fields match the data model (pull request 31, 28 December 2026).
 - [ ] Sriranjini: the span and packet tables in `docs/data-model.md` carry what the pipeline needs.
 - [ ] The walkthrough is held, and what we agree is written below.
 
