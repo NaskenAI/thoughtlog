@@ -217,7 +217,7 @@ Written at milestone E (task E3): how to replace each local service with the rea
 
 ## Confirmations
 
-- [ ] Dimple: token claims, issuer, RS256, the database user names, the test therapists, and starting `idp` in the web CI job.
+- [x] Dimple: token claims, issuer, RS256, the database user names, the test therapists, and starting `idp` in the web CI job (pull request 27, 14 December 2026).
 - [ ] Sumukha: the test user IDs, the database user names and the settings match his seed command and migrations.
 - [ ] Chandan: getting tokens works from the Android emulator.
 - [ ] Sandesh: the choice of test sign-in server, and that file storage is off by default.
