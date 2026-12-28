@@ -84,7 +84,7 @@ Gate: walkthroughs of the repository, CI, web app, design tokens, data model and
 | Sriranjini confirmed spans, packets and packet versions cover the corpus and pipeline, and the stack creates the three roles and the expected token claims | Open | Depends on PR 27 (stack) and PR 31 (corpus). |
 | Sumukha confirmed it is complete enough to write migrations from | Open | |
 | Shrinivas confirmed it covers spans and revisions | Open | Shrinivas is not here, and his tasks have no owner (pipeline question 16). Sandesh to decide who confirms. |
-| Unit for text offsets and the 10,000-character limit agreed with Sriranjini | Open | Code points and NFC on save are agreed (data model section 7). Dimple decided yes on 16 Dec to the app normalising before it counts (#18). Waiting for Sriranjini and Chandan to confirm at the walkthrough. |
+| Unit for text offsets and the 10,000-character limit agreed with Sriranjini | Done | Code points; the app normalises to NFC before it counts and before it saves; the server's count decides (data model section 4.6). Sriranjini agreed on 15 Dec (#18), Dimple on 16 Dec, and Chandan confirmed in the team chat on 18 Dec. Chandan builds it in his task D3. |
 
 ## Open pull requests that affect these boxes
 
