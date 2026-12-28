@@ -110,6 +110,19 @@ Open points for the walkthrough:
 3. **Claim names and the exact issuer string** come from the local stack design (Sriranjini's question 7). The verifier follows whatever is agreed.
 4. **The 403 for an unknown user** is my proposal. Spec section 13 only says 404 for resources the caller may not know exist, and 403 otherwise. Sandesh decides, since it is a sign-in rule.
 
+**Built in C6 (for Sumukha to confirm)**
+
+The verifier is in `app/core/token_verifier.py`, with tests in `tests/unit/test_token_verifier.py`. It follows the rules above. These are the choices the code made:
+
+- **Library.** PyJWT with the `crypto` extra (new dependency, which brings `cryptography`). Keys are downloaded with the standard library, so the verifier stays synchronous like the rest of the backend.
+- **Settings.** `VerifierSettings(issuer, audience, jwks_url)`, built from `AUTH_ISSUER`, `AUTH_AUDIENCE` and `AUTH_JWKS_URL` with `from_environment`. Nothing else configures it.
+- **Order of checks.** The algorithm first (only `RS256`; `none` and a shared-secret algorithm are refused before any key is used), then the key ID, then the signature, then the claims. So a bad signature is reported before an expired token.
+- **Reason codes** map as in the table above. Two the proposal did not spell out: a token with no `iss` is `wrong_issuer`, with no `aud` is `wrong_audience`; a token with no `exp` is `missing_claim`. A role outside the three is `missing_claim` too. `nbf` is checked when it is there.
+- **Operators.** `clinic_id` is `None` for an operator even if the token names a clinic.
+- **Keys.** Cached by key ID. A token with an unknown key ID causes one refresh; if the key is still unknown the token is `unknown_key_id`. There is no pause between refreshes, so a caller who sends many tokens with made-up key IDs causes one download each. The per-IP rate limit in spec section 13 is the protection.
+- **Keys not reachable.** This is **not** a `TokenRejected`: it raises `KeysUnavailable`. A 401 would tell every client its token is bad during an outage of the identity provider. The proposal says the verifier only ever raises `TokenRejected`, so this is a change for Sumukha and Sandesh to decide. The app (D7) should answer 503.
+- **Logging.** The module logs nothing, and a `TokenRejected` holds only its reason code.
+
 ### HTTP plumbing
 
 Three small modules, with no database. Task C5.
