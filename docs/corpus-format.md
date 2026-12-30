@@ -277,7 +277,7 @@ What to notice:
 11. Each `recurring_topic` has support from at least two different entries.
 12. Each tag that needs an answer-key item has one (section 8).
 13. Private entries are used only in `private_probes`, and `private_probes` uses only private entries.
-14. Files in `corpus/personas/` cover at least 14 days from first to last entry. Example files do not have to.
+14. Files in `corpus/personas/` cover at least 14 days from first to last entry. Each entry counts on its `entry_date`, or on its local `written_at` date if it has none. Example files do not have to.
 
 **Error messages never show entry text.** They give only the file, the ID and the rule that failed, for example `P01 E3: entry_date is later than written_at`. The checker also never prints error messages from its libraries, because those can include entry text.
 
