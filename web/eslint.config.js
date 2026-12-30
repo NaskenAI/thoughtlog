@@ -7,7 +7,7 @@ import tseslint from 'typescript-eslint'
 
 // The web app keeps nothing on the device (spec section 8, State). These rules
 // fail the build on any use of browser storage, with or without `window.`.
-const storageNames = ['localStorage', 'sessionStorage', 'indexedDB']
+const storageNames = ['localStorage', 'sessionStorage', 'indexedDB', 'caches']
 const storageMessage =
   'Browser storage is not allowed in the web app (spec section 8). Keep state in memory.'
 
@@ -31,6 +31,8 @@ export default tseslint.config(
         ...['window', 'globalThis', 'self'].flatMap((object) =>
           storageNames.map((property) => ({ object, property, message: storageMessage })),
         ),
+        // Any `.cookie`, so that `window.document.cookie` is caught too.
+        { property: 'cookie', message: storageMessage },
       ],
     },
   },

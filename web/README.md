@@ -52,7 +52,7 @@ One sign-in interface with two adapters behind it.
 ## Where state lives
 
 - **Tokens and sign-in state live in memory only.** Many OpenID Connect libraries keep state in `sessionStorage` by default, so the library is configured with an in-memory store.
-- **Nothing is written to `localStorage`, `sessionStorage` or IndexedDB.** An ESLint rule (`no-restricted-globals` and `no-restricted-properties`) fails the build on any use. A test spies on every browser storage API during sign-in, use and sign-out and finds no writes, and the end-to-end check confirms nothing was written.
+- **Nothing is written to `localStorage`, `sessionStorage`, IndexedDB, cookies or the Cache API.** An ESLint rule (`no-restricted-globals` and `no-restricted-properties`) fails the build on any use. A test spies on every browser storage API during sign-in, use and sign-out and finds no writes, and the end-to-end check confirms nothing was written.
 - Sign-out clears everything held in memory.
 - React Router contains code that saves view-transition state in `sessionStorage`. It runs only when a navigation uses a view transition, so the app does not use view transitions. A test moves between pages and checks that nothing was written.
 

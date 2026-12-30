@@ -82,6 +82,8 @@ describe('routes', () => {
     await screen.findByRole('heading', { level: 1, name: 'Account' })
     await user.click(screen.getByRole('link', { name: 'Patients' }))
     await screen.findByRole('heading', { level: 1, name: 'Patients' })
+    // React Router writes its saved state only when the page is closed.
+    window.dispatchEvent(new Event('pagehide'))
 
     expect(setItem).not.toHaveBeenCalled()
   })

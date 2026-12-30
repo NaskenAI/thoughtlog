@@ -20,6 +20,10 @@ const forbidden = [
   "window.indexedDB.open('db')",
   'globalThis.localStorage.clear()',
   'self.sessionStorage.clear()',
+  "document.cookie = 'key=value'",
+  'export const cookies = window.document.cookie',
+  "caches.open('name')",
+  "window.caches.open('name')",
 ]
 
 describe('the browser storage lint rule', () => {
