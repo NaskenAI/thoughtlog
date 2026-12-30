@@ -35,7 +35,7 @@ Run each one from `pipeline/`.
 | `uv run python -m poethepoet lint` | Lints with ruff |
 | `uv run python -m poethepoet typecheck` | Checks types with mypy |
 | `uv run python -m poethepoet test` | Runs the tests (network blocked) |
-| `uv run python -m poethepoet validate-corpus` | Checks the fake-patient files (not built yet, task B1) |
+| `uv run python -m poethepoet validate-corpus` | Checks the fake-patient files in `corpus/` |
 | `uv run python -m poethepoet eval` | Runs the evaluation scorecard (not built yet, task D5) |
 
 ## Layout

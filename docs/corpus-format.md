@@ -9,7 +9,7 @@
 | Author | Sriranjini |
 | Must be checked by | Sandesh, Sumukha, Dimple, and the team (see "Confirmations" at the end) |
 
-This file only describes the format. The schema, the checker and the example files come in the next pull request.
+This file describes the format. The schema and the example files are in `corpus/`, and the checker is in `pipeline/thoughtlog_pipeline/corpus/`.
 
 **Words used in this file**
 
@@ -41,7 +41,8 @@ Later, the pipeline turns a persona's entries into a draft summary, and the eval
 | Path | What it holds |
 | --- | --- |
 | `corpus/personas/P01.yaml` | one persona; the file name is the persona ID |
-| `corpus/examples/` | one small persona that passes the checker, and broken ones that must fail |
+| `corpus/persona.schema.json` | the JSON Schema for a persona file |
+| `corpus/examples/` | one small persona that passes the checker, and broken ones in `broken/` that must fail |
 | `corpus/VERSION` | the corpus version, for example `v1` |
 | `corpus/CHANGELOG.md` | what changed in each version |
 
