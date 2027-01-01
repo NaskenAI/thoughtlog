@@ -106,7 +106,8 @@ To be filled in at the walkthrough: the date, who was there, and what changed in
 
 | Change | Decided by | Date |
 | --- | --- | --- |
-| | | |
+| The OpenAPI document lives at `docs/openapi.yaml`. Android, web and CI all read it from there. | Sumukha and Dimple | 28 Dec 2026 |
+| The command that regenerates it is `uv run python -m poethepoet openapi`, added in milestone C. | Sumukha | 28 Dec 2026 |
 
 ## 7. Confirmations (task B1)
 

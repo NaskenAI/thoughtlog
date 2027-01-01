@@ -31,8 +31,8 @@ jobs:
           filters: |
             backend: ['backend/**', pipeline/segmenter/**]
             pipeline: ['pipeline/**', 'corpus/**']
-            android: ['android/**', 'design/**']
-            web: ['web/**', 'design/**']
+            android: ['android/**', 'design/**', 'docs/openapi.yaml']
+            web: ['web/**', 'design/**', 'docs/openapi.yaml']
             stack: ['stack/**']
 
   # Runs on every pull request, whatever it touches. The gitleaks

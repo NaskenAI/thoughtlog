@@ -58,7 +58,7 @@ One sign-in interface with two adapters behind it.
 
 ## Generated API types
 
-The types and client are generated from Sumukha's draft OpenAPI document as part of the build, and CI fails if the generated code is stale. The generator tool is not named in the task document (to decide in C2). Anything awkward from the web side is reported to Sumukha.
+The types and client are generated from Sumukha's draft OpenAPI document (`docs/openapi.yaml`) as part of the build, and CI fails if the generated code is stale. The generator tool is not named in the task document (to decide in C2). Anything awkward from the web side is reported to Sumukha.
 
 ## Design tokens and accessibility
 
