@@ -6,6 +6,7 @@ Shared design tokens, read by both the Android app and the web app. Owner: Dimpl
 
 Every change to `tokens.json` gets a line here, newest first, so Chandan sees what moved.
 
+- **Task C4 (no token value changed):** added `tokens.schema.json`, the contrast check, the CSS script and a `design` CI job. Chandan: nothing changes for the Android build; the schema enforces the rules its Gradle task already has (colours as `#RRGGBB`, whole numbers only, light and dark with the same roles in the same order).
 - **Proposal 1 (task B2, not agreed yet):** first version of `tokens.json`, from design doc section 3. Adds dark-theme values, `onSecondary` and `outlineVariant`, and replaces the light `outline` with a darker value, because the design doc's own value fails its border contrast rule. See "Open points".
 
 ## What is here
@@ -13,8 +14,23 @@ Every change to `tokens.json` gets a line here, newest first, so Chandan sees wh
 | File | What it is |
 | --- | --- |
 | `tokens.json` | Colour roles for the light and dark themes, fonts, type scale, spacing, sizes, shapes, and the colour pairings to check for contrast. |
+| `tokens.schema.json` | The JSON Schema of `tokens.json`. |
+| `scripts/validate.mjs` | Checks the file against the schema, and that light and dark list the same roles in the same order. |
+| `scripts/check-contrast.mjs` | Fails when a pairing in `contrastPairs` is below 4.5:1 (text) or 3:1 (icon, border) in either theme. |
+| `scripts/tokens-to-css.mjs` | Writes the CSS variables for the web app to `build/tokens.css` (not committed). Light is the default; dark applies with `data-theme="dark"` or the phone's dark setting. |
+| `scripts/tokens.test.mjs` | Tests of the three scripts. |
 
-The tokens script, the JSON Schema and the contrast check script come with task C4. Until then the contrast check below was run once by hand against `tokens.json`.
+### Run the checks
+
+Node 26 (`.nvmrc`), then, from `design/`:
+
+```bash
+npm ci
+npm run check   # schema, contrast and the script tests
+npm run css     # writes build/tokens.css
+```
+
+CI runs the same commands in the `design` job on every change under `design/`.
 
 ## How to read `tokens.json`
 
@@ -37,7 +53,7 @@ The tokens script, the JSON Schema and the contrast check script come with task 
 
 ## Contrast check (design doc section 15)
 
-Rule: at least 4.5:1 for text, 3:1 for icons and borders, in both themes. Run on 6 December 2026 against `tokens.json` with the WCAG 2.1 relative-luminance formula: 22 pairings in each theme, 44 checks, **no failures**.
+Rule: at least 4.5:1 for text, 3:1 for icons and borders, in both themes. Run on 6 December 2026 against `tokens.json` with the WCAG 2.1 relative-luminance formula: 22 pairings in each theme, 44 checks, **no failures**. Since task C4 `npm run contrast` runs this check on every change to `design/`; it still reports 44 passing checks.
 
 | Kind | Lowest light | Lowest dark | Needs |
 | --- | --- | --- | --- |

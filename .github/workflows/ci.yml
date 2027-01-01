@@ -17,6 +17,7 @@ jobs:
       pull-requests: read # needed by dorny/paths-filter to list changed files
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
+      design: ${{ steps.filter.outputs.design }}
       pipeline: ${{ steps.filter.outputs.pipeline }}
       android: ${{ steps.filter.outputs.android }}
       web: ${{ steps.filter.outputs.web }}
@@ -29,6 +30,7 @@ jobs:
           # The backend filter also needs the segmenter package path, once
           # that package exists.
           filters: |
+            design: ['design/**']
             backend: ['backend/**', pipeline/segmenter/**]
             pipeline: ['pipeline/**', 'corpus/**']
             android: ['android/**', 'design/**']
@@ -181,9 +183,36 @@ jobs:
     steps:
       - run: echo "stack placeholder"
 
+  # Task C4: the design tokens file must match its schema and pass the contrast
+  # check in both themes. Runs on every change under design/.
+  design:
+    needs: changes
+    if: needs.changes.outputs.design == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: design
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: design/.nvmrc
+          cache: npm
+          cache-dependency-path: design/package-lock.json
+      - name: Install from the lock file
+        run: npm ci
+      - name: Schema check
+        run: npm run validate
+      - name: Contrast check (4.5:1 text, 3:1 icons and borders, both themes)
+        run: npm run contrast
+      - name: Script tests
+        run: npm test
+      - name: CSS variables build
+        run: npm run css
+
   summary:
     if: always()
-    needs: [changes, secret-scan, backend, pipeline, android, web, stack]
+    needs: [changes, secret-scan, backend, pipeline, android, web, stack, design]
     runs-on: ubuntu-latest
     steps:
       - run: test "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" = "false"

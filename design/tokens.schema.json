@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/NaskenAI/thoughtlog/design/tokens.schema.json",
+  "title": "ThoughtLog design tokens",
+  "description": "The shape of design/tokens.json. Both apps read that file: the Android build and the CSS script. The rules here are the ones the Android build also enforces, so a file that passes here builds on both. Key order is checked by scripts/validate.mjs, because a schema cannot.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["color", "font", "type", "space", "size", "shape", "contrastPairs"],
+  "properties": {
+    "color": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["light", "dark"],
+      "properties": {
+        "light": { "$ref": "#/$defs/colorRoles" },
+        "dark": { "$ref": "#/$defs/colorRoles" }
+      }
+    },
+    "font": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["latin", "kannada"],
+      "properties": {
+        "latin": { "$ref": "#/$defs/fontName" },
+        "kannada": { "$ref": "#/$defs/fontName" }
+      }
+    },
+    "type": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["titleLarge", "titleMedium", "bodyLarge", "bodyMedium", "labelLarge", "labelSmall"],
+      "properties": {
+        "titleLarge": { "$ref": "#/$defs/textStyle" },
+        "titleMedium": { "$ref": "#/$defs/textStyle" },
+        "bodyLarge": { "$ref": "#/$defs/textStyle" },
+        "bodyMedium": { "$ref": "#/$defs/textStyle" },
+        "labelLarge": { "$ref": "#/$defs/textStyle" },
+        "labelSmall": { "$ref": "#/$defs/textStyle" }
+      }
+    },
+    "space": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["xs", "s", "cardGap", "m", "l"],
+      "properties": {
+        "xs": { "$ref": "#/$defs/wholeNumber" },
+        "s": { "$ref": "#/$defs/wholeNumber" },
+        "cardGap": { "$ref": "#/$defs/wholeNumber" },
+        "m": { "$ref": "#/$defs/wholeNumber" },
+        "l": { "$ref": "#/$defs/wholeNumber" }
+      }
+    },
+    "size": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["touchTarget", "recordButton"],
+      "properties": {
+        "touchTarget": { "$ref": "#/$defs/wholeNumber" },
+        "recordButton": { "$ref": "#/$defs/wholeNumber" }
+      }
+    },
+    "shape": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["card", "sheetTop", "chip", "button"],
+      "properties": {
+        "card": { "$ref": "#/$defs/wholeNumber" },
+        "sheetTop": { "$ref": "#/$defs/wholeNumber" },
+        "chip": { "$ref": "#/$defs/wholeNumber" },
+        "button": {
+          "description": "A radius, or the word full for fully rounded.",
+          "oneOf": [{ "$ref": "#/$defs/wholeNumber" }, { "const": "full" }]
+        }
+      }
+    },
+    "contrastPairs": {
+      "description": "Foreground role, background role and kind. text needs 4.5:1; icon and border need 3:1. Every pair is checked in both themes.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          { "$ref": "#/$defs/roleName" },
+          { "$ref": "#/$defs/roleName" },
+          { "enum": ["text", "icon", "border"] }
+        ],
+        "items": false,
+        "minItems": 3
+      }
+    }
+  },
+  "$defs": {
+    "hexColor": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
+    "roleName": {
+      "type": "string",
+      "enum": [
+        "primary", "onPrimary", "primaryContainer", "secondary", "onSecondary",
+        "surface", "surfaceContainer", "onSurface", "onSurfaceVariant",
+        "outline", "outlineVariant", "tertiary", "warningContainer", "error", "help"
+      ]
+    },
+    "colorRoles": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "primary", "onPrimary", "primaryContainer", "secondary", "onSecondary",
+        "surface", "surfaceContainer", "onSurface", "onSurfaceVariant",
+        "outline", "outlineVariant", "tertiary", "warningContainer", "error", "help"
+      ],
+      "properties": {
+        "primary": { "$ref": "#/$defs/hexColor" },
+        "onPrimary": { "$ref": "#/$defs/hexColor" },
+        "primaryContainer": { "$ref": "#/$defs/hexColor" },
+        "secondary": { "$ref": "#/$defs/hexColor" },
+        "onSecondary": { "$ref": "#/$defs/hexColor" },
+        "surface": { "$ref": "#/$defs/hexColor" },
+        "surfaceContainer": { "$ref": "#/$defs/hexColor" },
+        "onSurface": { "$ref": "#/$defs/hexColor" },
+        "onSurfaceVariant": { "$ref": "#/$defs/hexColor" },
+        "outline": { "$ref": "#/$defs/hexColor" },
+        "outlineVariant": { "$ref": "#/$defs/hexColor" },
+        "tertiary": { "$ref": "#/$defs/hexColor" },
+        "warningContainer": { "$ref": "#/$defs/hexColor" },
+        "error": { "$ref": "#/$defs/hexColor" },
+        "help": { "$ref": "#/$defs/hexColor" }
+      }
+    },
+    "fontName": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9 _.-]+$"
+    },
+    "wholeNumber": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "textStyle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["size", "lineHeight", "weight"],
+      "properties": {
+        "size": { "type": "integer", "minimum": 1 },
+        "lineHeight": { "type": "integer", "minimum": 1 },
+        "weight": { "type": "integer", "minimum": 100, "maximum": 900, "multipleOf": 100 }
+      }
+    }
+  }
+}
