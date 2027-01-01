@@ -17,7 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 
-/** Placeholder until milestone C (PIN + BiometricPrompt, lock on background, lock timeout). */
+/** Placeholder until task D1 (PIN pad, biometric prompt, lock after 2 minutes away). */
 @Composable
 fun LockRoute(onUnlocked: () -> Unit) {
     LockScreen(onUnlock = onUnlocked)
