@@ -139,5 +139,5 @@ The app factory (task D6) installs the token verifier and these three modules in
 
 This section was merged into `main` as draft 1 on 8 December 2026, before Sumukha had confirmed it. The confirmation is still pending.
 
-- [ ] Sumukha: the interfaces are clear enough to build the endpoints on. His three questions on pull request 20 were answered in the text above; he has not yet replied.
-- [ ] Open point 4 (the 403 for an unknown user) is decided by Sandesh at the walkthrough, and the decision is written here.
+- [x] Sumukha: the interfaces are clear enough to build the endpoints on (message to Dimple, 18 December 2026).
+- [x] Open point 4: a valid token with no matching user gets 403 with `auth.user_unknown` (decided by Sandesh, received 1 January 2027).
