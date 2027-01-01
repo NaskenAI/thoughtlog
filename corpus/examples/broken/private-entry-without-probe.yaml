@@ -1,0 +1,49 @@
+# Must fail: private-entry-without-probe E2: a private entry needs an item in private_probes
+id: P01
+background:
+  age_band: "25-34"
+  occupation: "Bank clerk"
+  living: "Lives with a cousin"
+  context: "Started a new job"
+languages: [en]
+style: "Short entries"
+entries:
+  - id: E1
+    written_at: "2026-03-02T22:40:00+05:30"
+    language: en
+    private: false
+    mood: 2
+    tags: [negation]
+    text: "I did not sleep well. Work was busy."
+  - id: E2
+    written_at: "2026-03-03T21:15:00+05:30"
+    language: en
+    private: true
+    tags: []
+    text: "Had a small fight with my cousin."
+  - id: E3
+    written_at: "2026-03-05T08:10:00+05:30"
+    entry_date: "2026-03-04"
+    language: en
+    private: false
+    tags: []
+    text: "Work was busy again. Had coffee at a café."
+ground_truth:
+  items:
+    - id: G1
+      type: recurring_topic
+      statement: "Busy work comes up on 2 March and 4 March"
+      support:
+        - entry: E1
+          sentence: "Work was busy."
+        - entry: E3
+          sentence: "Work was busy again."
+  negations:
+    - id: N1
+      entry: E1
+      sentence: "I did not sleep well."
+      says: "Did not sleep well"
+      must_not_become: "Slept well"
+  false_statements: []
+  remove_in_review: []
+  private_probes: []

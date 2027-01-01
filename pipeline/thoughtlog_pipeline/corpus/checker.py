@@ -207,8 +207,11 @@ def _rule_problems(persona: dict[str, Any]) -> Iterator[str]:
                 "from at least two entries"
             )
 
+    probed = {item["entry"] for item in truth["private_probes"]}
     for entry in entries:
         if entry["private"]:
+            if entry["id"] not in probed:
+                yield f"{entry['id']}: a private entry needs an item in private_probes"
             continue
         for tag in entry["tags"]:
             needed = TAG_NEEDS.get(tag)

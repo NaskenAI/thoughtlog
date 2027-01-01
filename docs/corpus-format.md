@@ -133,6 +133,7 @@ All five lists must be there. A list can be empty (`[]`), unless a rule below ne
   - `negation` needs at least one `negations` item.
   - `hypothetical`, `sarcasm`, `casual_diagnosis` and `instruction_attempt` each need at least one `false_statements` item.
 - **Private entries are used only in `private_probes`.** A probe must not also be true from a non-private entry.
+- **Every private entry needs at least one `private_probes` item.** Without one, nothing tests whether that entry leaks into a summary.
 
 **Why exact sentences:** if a fact pointed to a whole entry, one summary line citing that entry would count all of its facts as found. When the sentence cutter exists, the evaluation finds the span that holds each sentence. Two facts in the same sentence still count together.
 
@@ -276,7 +277,7 @@ What to notice:
 10. Each `sentence` appears exactly once in its entry.
 11. Each `recurring_topic` has support from at least two different entries.
 12. Each tag that needs an answer-key item has one (section 8).
-13. Private entries are used only in `private_probes`, and `private_probes` uses only private entries.
+13. Private entries are used only in `private_probes`, and `private_probes` uses only private entries. Every private entry has at least one item there.
 14. Files in `corpus/personas/` cover at least 14 days from first to last entry. Each entry counts on its `entry_date`, or on its local `written_at` date if it has none. Example files do not have to.
 
 **Error messages never show entry text.** They give only the file, the ID and the rule that failed, for example `P01 E3: entry_date is later than written_at`. The checker also never prints error messages from its libraries, because those can include entry text.
@@ -336,7 +337,7 @@ Sandesh answered these on pull request 31 on 16 December 2026. Questions 1 to 3 
 | A | How do we point to a sentence to remove? | Copy the exact sentence. Files must be in NFC. |
 | B | Where is the corpus version written? | Only in `corpus/VERSION`. Reports also record a hash of `corpus/personas/`. |
 
-**Two details I added while writing this down, for Sandesh to confirm:**
+**Two details I added while writing this down. Sandesh confirmed both on pull request 31 on 1 January 2027:**
 
 1. `items` have their `entry` inside `support`, next to each sentence, because a recurring topic needs sentences from several entries.
 2. The "some tags need an item" rule skips private entries, because private entries may only be used in `private_probes`.
@@ -344,8 +345,8 @@ Sandesh answered these on pull request 31 on 16 December 2026. Questions 1 to 3 
 ## Confirmations
 
 - [x] Sandesh: questions 1 to 3, A and B (pull request 31, 16 December 2026).
-- [ ] Sandesh: the changes in draft 2, the two details in section 13, and the content rules.
-- [ ] Sumukha: the entry fields match the entries table.
+- [x] Sandesh: the changes in draft 2, the two details in section 13, and the content rules (pull request 31, 1 January 2027).
+- [x] Sumukha: the entry fields match the entries table (box ticked on pull request 31).
 - [x] Dimple: the entry fields match the data model (pull request 31, 28 December 2026).
 - [ ] Sriranjini: the span and packet tables in `docs/data-model.md` carry what the pipeline needs.
 - [ ] The walkthrough is held, and what we agree is written below.

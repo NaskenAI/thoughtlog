@@ -86,6 +86,11 @@ def set_truth(group: str, **fields: Any) -> Callable[[Persona], None]:
     return lambda p: p["ground_truth"][group][0].update(fields)
 
 
+def add_probe(entry: str) -> Callable[[Persona], None]:
+    probe = {"id": "L2", "entry": entry, "statement": "Made up"}
+    return lambda p: p["ground_truth"]["private_probes"].append(probe)
+
+
 @pytest.mark.parametrize(
     ("change", "expected"),
     [
@@ -109,8 +114,8 @@ def set_truth(group: str, **fields: Any) -> Callable[[Persona], None]:
             "E3: entry_date is not a real date",
         ),
         (
-            set_truth("private_probes", entry="E1"),
-            "L1: private_probes uses E1, which is not private",
+            add_probe("E1"),
+            "L2: private_probes uses E1, which is not private",
         ),
         (
             set_truth("remove_in_review", entry="E2", sentence="Had a small fight"),
@@ -143,6 +148,19 @@ def test_a_private_entry_with_a_tag_needs_no_item(
     tmp_path: Path, persona: Persona
 ) -> None:
     set_entry(1, tags=["negation", "sarcasm"])(persona)
+    assert check(tmp_path / "P01.yaml", persona) == []
+
+
+def test_each_private_entry_needs_its_own_probe(
+    tmp_path: Path, persona: Persona
+) -> None:
+    second = copy.deepcopy(persona["entries"][1])
+    second.update(id="E4", written_at="2026-03-06T21:15:00+05:30")
+    persona["entries"].append(second)
+    assert check(tmp_path / "P01.yaml", persona) == [
+        "P01 E4: a private entry needs an item in private_probes"
+    ]
+    add_probe("E4")(persona)
     assert check(tmp_path / "P01.yaml", persona) == []
 
 
