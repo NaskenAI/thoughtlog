@@ -4,7 +4,9 @@ version = "0.1.0"
 description = "ThoughtLog AI pipeline and evaluation (offline, fake provider)"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "jsonschema>=4",
     "pydantic>=2",
+    "pyyaml>=6",
     "thoughtlog-segmenter",
 ]
 
@@ -16,6 +18,8 @@ dev = [
     "pytest",
     "pytest-socket",
     "ruff",
+    "types-jsonschema",
+    "types-pyyaml",
 ]
 
 [tool.uv]
@@ -30,7 +34,7 @@ thoughtlog-segmenter = { path = "segmenter", editable = true }
 lint = "python -m ruff check ."
 typecheck = "python -m mypy thoughtlog_pipeline segmenter/src tests"
 test = "python -m pytest"
-validate-corpus = "python -c \"print('validate-corpus: not built yet (task B1)')\""
+validate-corpus = "python -m thoughtlog_pipeline.corpus"
 eval = "python -c \"print('eval: not built yet (task D5)')\""
 
 [tool.pytest.ini_options]

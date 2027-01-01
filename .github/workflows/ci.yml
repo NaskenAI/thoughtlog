@@ -109,6 +109,8 @@ jobs:
         run: uv run python -m poethepoet typecheck
       - name: Test
         run: uv run python -m poethepoet test
+      - name: Validate corpus
+        run: uv run python -m poethepoet validate-corpus
 
   android:
     needs: changes

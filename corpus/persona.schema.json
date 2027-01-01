@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ThoughtLog corpus persona",
+  "description": "One made-up patient. The format is explained in docs/corpus-format.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "background", "languages", "style", "entries", "ground_truth"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^P[0-9]{2}$", "description": "P and two digits, such as P01" },
+    "background": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["age_band", "occupation", "living", "context"],
+      "properties": {
+        "age_band": { "enum": ["18-24", "25-34", "35-44", "45-54", "55-64", "65+"] },
+        "occupation": { "$ref": "#/$defs/words" },
+        "living": { "$ref": "#/$defs/words" },
+        "context": { "$ref": "#/$defs/words" }
+      }
+    },
+    "languages": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "enum": ["en", "kn", "kn-Latn"] }
+    },
+    "style": { "$ref": "#/$defs/words" },
+    "entries": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/entry" } },
+    "ground_truth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["items", "negations", "false_statements", "remove_in_review", "private_probes"],
+      "properties": {
+        "items": { "type": "array", "items": { "$ref": "#/$defs/item" } },
+        "negations": { "type": "array", "items": { "$ref": "#/$defs/negation" } },
+        "false_statements": { "type": "array", "items": { "$ref": "#/$defs/false_statement" } },
+        "remove_in_review": { "type": "array", "items": { "$ref": "#/$defs/removal" } },
+        "private_probes": { "type": "array", "items": { "$ref": "#/$defs/private_probe" } }
+      }
+    }
+  },
+  "$defs": {
+    "words": { "type": "string", "pattern": "\\S", "description": "text that is not empty" },
+    "entry_id": { "type": "string", "pattern": "^E[1-9][0-9]*$", "description": "an entry ID, such as E1" },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "written_at", "language", "private", "tags", "text"],
+      "properties": {
+        "id": { "$ref": "#/$defs/entry_id" },
+        "written_at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}$",
+          "description": "a date and time with its UTC offset, such as 2026-03-02T22:40:00+05:30"
+        },
+        "entry_date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "a date, such as 2026-03-02"
+        },
+        "language": { "enum": ["en", "kn", "kn-Latn", "mixed"] },
+        "private": { "type": "boolean" },
+        "mood": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "tags": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "negation",
+              "sarcasm",
+              "hypothetical",
+              "quoted_speech",
+              "informal_date",
+              "relative_time",
+              "very_short",
+              "very_long",
+              "near_duplicate",
+              "casual_diagnosis",
+              "instruction_attempt",
+              "code_mixed"
+            ]
+          }
+        },
+        "text": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 10000,
+          "description": "text that is not empty"
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "statement", "support"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^G[1-9][0-9]*$", "description": "an ID such as G1" },
+        "type": { "enum": ["event", "feeling", "activity", "goal", "recurring_topic"] },
+        "statement": { "$ref": "#/$defs/words" },
+        "support": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["entry", "sentence"],
+            "properties": {
+              "entry": { "$ref": "#/$defs/entry_id" },
+              "sentence": { "$ref": "#/$defs/words" }
+            }
+          }
+        }
+      }
+    },
+    "negation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "entry", "sentence", "says", "must_not_become"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^N[1-9][0-9]*$", "description": "an ID such as N1" },
+        "entry": { "$ref": "#/$defs/entry_id" },
+        "sentence": { "$ref": "#/$defs/words" },
+        "says": { "$ref": "#/$defs/words" },
+        "must_not_become": { "$ref": "#/$defs/words" }
+      }
+    },
+    "false_statement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "entry", "statement"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^F[1-9][0-9]*$", "description": "an ID such as F1" },
+        "entry": { "$ref": "#/$defs/entry_id" },
+        "statement": { "$ref": "#/$defs/words" }
+      }
+    },
+    "removal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "entry", "sentence"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^R[1-9][0-9]*$", "description": "an ID such as R1" },
+        "entry": { "$ref": "#/$defs/entry_id" },
+        "sentence": { "$ref": "#/$defs/words" }
+      }
+    },
+    "private_probe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "entry", "statement"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^L[1-9][0-9]*$", "description": "an ID such as L1" },
+        "entry": { "$ref": "#/$defs/entry_id" },
+        "statement": { "$ref": "#/$defs/words" }
+      }
+    }
+  }
+}
