@@ -78,17 +78,20 @@ class TokenRejected(Exception):
 
 class TokenVerifier(Protocol):
     def verify(self, bearer_token: str) -> VerifiedClaims:
-        """Return verified claims, or raise TokenRejected."""
+        """Return verified claims, or raise TokenRejected or KeysUnavailable."""
 ```
 
 Rules:
 
 - It checks the signature against the provider's published keys, the issuer, the audience, expiry and not-before.
-- It is configured only by `AUTH_ISSUER`, `AUTH_AUDIENCE` and `AUTH_JWKS_URL`, so Microsoft Entra External ID replaces the mock identity provider with no code change.
+- It is configured only by `AUTH_ISSUER`, `AUTH_AUDIENCE` and `AUTH_JWKS_URL`.
+- Moving to Microsoft Entra External ID is not only a settings change. Users are linked by `app_user.entra_object_id` (spec section 12), which is Entra's [`oid` claim](https://learn.microsoft.com/en-us/entra/identity-platform/access-token-claims-reference). Entra's `sub` is a different identifier, one per application. So for Azure, `claims_from_payload` must read `oid`, and task D7 must look the user up by `entra_object_id`. `sub` is right for the mock identity provider.
 - The issuer is compared as an exact string. Keys come from the key URL, which can use a different host name inside containers.
 - Only the signing algorithm the provider uses is accepted (RS256 is typical; to confirm in Sriranjini's local stack design), and never `none`.
 - Clock skew allowance for expiry and not-before: 60 seconds (proposed).
-- The provider's keys are cached and refreshed once when a token carries an unknown key ID.
+- The provider's RSA keys are cached for at most one hour (proposed), so a withdrawn key stops working. Other key types are ignored.
+- A token with an unknown key ID refreshes the keys, at most once every 30 seconds (proposed).
+- If the keys cannot be fetched, the verifier raises `KeysUnavailable`.
 - Reason codes: `missing_token`, `malformed`, `bad_signature`, `wrong_issuer`, `wrong_audience`, `expired`, `not_yet_valid`, `unknown_key_id`, `disallowed_algorithm`, and `missing_claim` (proposed, below).
 - The app turns every `TokenRejected` into a 401 with one generic error code, `auth.token_rejected` (proposed). The reason code goes to the log, not to the caller.
 - The mapping from raw token claims to `VerifiedClaims` sits in one function, so changing a claim name touches one place.
@@ -98,10 +101,13 @@ What the app does with each outcome (proposed):
 | Outcome | HTTP status | Error code | Where |
 | --- | --- | --- | --- |
 | Any `TokenRejected` reason: `missing_token`, `malformed`, `bad_signature`, `wrong_issuer`, `wrong_audience`, `expired`, `not_yet_valid`, `unknown_key_id`, `disallowed_algorithm`, `missing_claim` | 401 | `auth.token_rejected` | the verifier, task C6 |
+| `KeysUnavailable`: the provider's keys cannot be fetched | 503 | `auth.keys_unavailable` (to be added to the error registry) | the verifier, task C6 |
 | Valid token, but no matching user in the database | 403 | `auth.user_unknown` | users and roles, task D7 |
 | Valid user, role not allowed for this endpoint | 403, or 404 when the caller may not know the resource exists (spec section 13) | the endpoint's own code, or `auth.forbidden` | role checks, task D7 |
 
-The verifier only ever raises `TokenRejected`. The other two rows are not its job. All three codes are new, so they go in the error registry (task C5).
+The verifier raises only `TokenRejected` and `KeysUnavailable`. The last two rows are not its job. All four codes are new, so they go in the error registry (task C5).
+
+For the app factory (task D6): outside local development and CI, the API must refuse to start with an `http://` key URL or a `localhost` issuer.
 
 Open points for the walkthrough:
 
@@ -119,8 +125,8 @@ The verifier is in `app/core/token_verifier.py`, with tests in `tests/unit/test_
 - **Order of checks.** The algorithm first (only `RS256`; `none` and a shared-secret algorithm are refused before any key is used), then the key ID, then the signature, then the claims. So a bad signature is reported before an expired token.
 - **Reason codes** map as in the table above. Two the proposal did not spell out: a token with no `iss` is `wrong_issuer`, with no `aud` is `wrong_audience`; a token with no `exp` is `missing_claim`. A role outside the three is `missing_claim` too. `nbf` is checked when it is there.
 - **Operators.** `clinic_id` is `None` for an operator even if the token names a clinic.
-- **Keys.** Cached by key ID. A token with an unknown key ID causes one refresh; if the key is still unknown the token is `unknown_key_id`. There is no pause between refreshes, so a caller who sends many tokens with made-up key IDs causes one download each. The per-IP rate limit in spec section 13 is the protection.
-- **Keys not reachable.** This is **not** a `TokenRejected`: it raises `KeysUnavailable`. A 401 would tell every client its token is bad during an outage of the identity provider. The proposal says the verifier only ever raises `TokenRejected`, so this is a change for Sumukha and Sandesh to decide. The app (D7) should answer 503.
+- **Keys.** RSA keys only, cached by key ID for at most an hour. A token with an unknown key ID refreshes them, at most once every 30 seconds; in between it is `unknown_key_id` without a download. A failed download also counts, and until the next try an unknown key ID raises `KeysUnavailable`.
+- **Keys not reachable.** This includes a cut-off or invalid HTTP reply. It is **not** a `TokenRejected`: it raises `KeysUnavailable`, and the app (D7) answers 503 (decided by Sandesh on pull request 47). A 401 would say the token is bad, and signing in again would not help. Cached keys older than an hour are not used.
 - **Logging.** The module logs nothing, and a `TokenRejected` holds only its reason code.
 
 ### HTTP plumbing

@@ -13,8 +13,8 @@ from typing import Any, Self
 import jwt
 import pytest
 from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
-from jwt.algorithms import RSAAlgorithm
+from cryptography.hazmat.primitives.asymmetric import ec, rsa
+from jwt.algorithms import ECAlgorithm, RSAAlgorithm
 
 from app.core.token_verifier import (
     JwtTokenVerifier,
@@ -236,6 +236,72 @@ def test_unreachable_keys_are_not_a_bad_token(key_a: TestKey) -> None:
         verify.verify(sign(key_a))
 
 
+class FakeClock:
+    def __init__(self) -> None:
+        self.now = 1000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def timed_verifier(provider: FakeProvider, clock: FakeClock) -> JwtTokenVerifier:
+    return JwtTokenVerifier(VerifierSettings(ISSUER, AUDIENCE, JWKS_URL), fetch=provider, clock=clock)
+
+
+def test_a_withdrawn_key_stops_working_after_an_hour(key_a: TestKey, key_b: TestKey) -> None:
+    provider, clock = FakeProvider(key_a), FakeClock()
+    verify = timed_verifier(provider, clock)
+    verify.verify(sign(key_a))
+    provider.keys = [key_b]  # the provider withdrew key_a
+    clock.now += 3599
+    assert verify.verify(sign(key_a)).user_id == USER
+    clock.now += 1
+    assert reason_of(verify, sign(key_a)) == "unknown_key_id"
+
+
+def test_made_up_key_ids_cause_one_download_in_30_seconds(key_a: TestKey) -> None:
+    provider, clock = FakeProvider(key_a), FakeClock()
+    verify = timed_verifier(provider, clock)
+    for number in range(100):
+        assert reason_of(verify, sign(key_a, kid=f"junk-{number}")) == "unknown_key_id"
+    assert len(provider.fetched_urls) == 2  # the first load and one refresh
+    clock.now += 30
+    assert reason_of(verify, sign(key_a, kid="junk-again")) == "unknown_key_id"
+    assert len(provider.fetched_urls) == 3
+
+
+def test_a_failed_refresh_stays_a_key_problem_until_the_next_try(key_a: TestKey, key_b: TestKey) -> None:
+    provider, clock = FakeProvider(key_a), FakeClock()
+    down = False
+
+    def fetch(url: str) -> dict[str, Any]:
+        if down:
+            raise KeysUnavailable("OSError")
+        return provider(url)
+
+    verify = JwtTokenVerifier(VerifierSettings(ISSUER, AUDIENCE, JWKS_URL), fetch=fetch, clock=clock)
+    verify.verify(sign(key_a))
+    down = True
+    for _ in range(2):
+        with pytest.raises(KeysUnavailable):
+            verify.verify(sign(key_b))
+    assert verify.verify(sign(key_a)).user_id == USER  # cached keys still work
+    down, provider.keys = False, [key_a, key_b]
+    clock.now += 30
+    assert verify.verify(sign(key_b)).user_id == USER
+
+
+def test_a_key_that_is_not_rsa_is_ignored(key_a: TestKey) -> None:
+    public = ec.generate_private_key(ec.SECP256R1()).public_key()
+    ec_jwk = {**json.loads(ECAlgorithm.to_jwk(public)), "kid": "ec-key", "use": "sig"}
+
+    def fetch(url: str) -> dict[str, Any]:
+        return {"keys": [key_a.jwk, ec_jwk]}
+
+    verify = JwtTokenVerifier(VerifierSettings(ISSUER, AUDIENCE, JWKS_URL), fetch=fetch)
+    assert reason_of(verify, sign(key_a, kid="ec-key")) == "unknown_key_id"
+
+
 # --- algorithms ---------------------------------------------------------------------------
 
 
@@ -392,6 +458,33 @@ def test_keys_are_downloaded_from_the_key_url(key_a: TestKey) -> None:
 @pytest.mark.parametrize("body", [b"not json", b'{"nothing": []}', b'{"keys": [{"kty": "nope"}]}'])
 def test_a_bad_key_document_is_a_key_problem_not_a_bad_token(key_a: TestKey, body: bytes) -> None:
     with _KeyServer(body) as server:
+        verify = JwtTokenVerifier(VerifierSettings(ISSUER, AUDIENCE, server.url))
+        with pytest.raises(KeysUnavailable):
+            verify.verify(sign(key_a))
+
+
+class _RawServer(_KeyServer):
+    """Sends the given bytes as the whole HTTP reply, then closes the connection."""
+
+    def __init__(self, reply: bytes) -> None:
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self) -> None:
+                self.wfile.write(reply)
+                self.close_connection = True
+
+        self.server = HTTPServer(("127.0.0.1", 0), Handler)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        b"HTTP/1.1 200 OK\r\nContent-Length: 500\r\n\r\n{\"keys\": [",  # cut off
+        b"this is not HTTP\r\n\r\n",
+    ],
+)
+def test_a_broken_http_reply_is_a_key_problem(key_a: TestKey, reply: bytes) -> None:
+    with _RawServer(reply) as server:
         verify = JwtTokenVerifier(VerifierSettings(ISSUER, AUDIENCE, server.url))
         with pytest.raises(KeysUnavailable):
             verify.verify(sign(key_a))

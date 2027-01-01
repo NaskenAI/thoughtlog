@@ -5,17 +5,23 @@ database: checking that the user exists is task D7.
 
 It checks the signature against the provider's published keys, then the issuer (an exact string
 comparison), the audience, expiry and not-before. It is configured only by an issuer, an audience
-and a key URL, so Microsoft Entra External ID replaces the mock identity provider without a code
-change. The keys come from the key URL, which can use a different host name from the issuer
+and a key URL. The keys come from the key URL, which can use a different host name from the issuer
 inside containers.
 
 The mapping from the raw token claims to ``VerifiedClaims`` is in one function,
 ``claims_from_payload``, so a changed claim name touches one place.
 
+Moving to Microsoft Entra External ID needs a code change there: Entra links a user by its ``oid``
+claim (``app_user.entra_object_id``, spec section 12). Its ``sub`` is different for each
+application. ``sub`` is right for the mock identity provider.
+
 Nothing here logs. A ``TokenRejected`` carries only a reason code, never the token or any claim.
 """
 
+import http.client
 import json
+import threading
+import time
 import urllib.request
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -43,6 +49,13 @@ ALLOWED_ALGORITHMS: tuple[str, ...] = ("RS256",)
 
 # Proposed (README): 60 seconds of clock skew for expiry and not-before.
 CLOCK_SKEW_SECONDS = 60
+
+# Proposed (README): keys are downloaded again after an hour, so a withdrawn key stops working.
+MAX_KEY_AGE_SECONDS = 3600
+
+# Proposed (README): unknown key IDs cause at most one extra download in this time. The key ID is
+# read before the signature is checked, so anyone can make one up.
+UNKNOWN_KEY_REFRESH_SECONDS = 30
 
 REASONS: frozenset[str] = frozenset(
     {
@@ -82,7 +95,7 @@ class KeysUnavailable(Exception):
     """The provider's keys could not be fetched, so no token can be checked right now.
 
     This is a fault on our side or the provider's, not a bad token, so it is not a
-    ``TokenRejected`` (README open point: the app should answer 503, not 401).
+    ``TokenRejected``: the app answers 503, not 401.
     """
 
 
@@ -108,11 +121,13 @@ class VerifierSettings:
 
 class TokenVerifier(Protocol):
     def verify(self, bearer_token: str) -> VerifiedClaims:
-        """Return verified claims, or raise TokenRejected."""
+        """Return verified claims. Raise TokenRejected for a token that cannot be trusted, and
+        KeysUnavailable when the provider's keys cannot be fetched."""
         ...
 
 
 FetchJwks = Callable[[str], dict[str, Any]]
+Clock = Callable[[], float]
 
 
 def fetch_jwks_over_http(url: str) -> dict[str, Any]:
@@ -122,7 +137,7 @@ def fetch_jwks_over_http(url: str) -> dict[str, Any]:
     try:
         with urllib.request.urlopen(url, timeout=5) as response:
             document = json.load(response)
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, http.client.HTTPException) as error:
         raise KeysUnavailable(type(error).__name__) from None
     if not isinstance(document, dict) or not isinstance(document.get("keys"), list):
         raise KeysUnavailable("the key URL did not return a key set")
@@ -130,13 +145,26 @@ def fetch_jwks_over_http(url: str) -> dict[str, Any]:
 
 
 class KeyCache:
-    """The provider's keys by key ID. Refreshed once when a token carries an unknown key ID."""
+    """The provider's RSA keys by key ID.
 
-    def __init__(self, jwks_url: str, fetch: FetchJwks = fetch_jwks_over_http) -> None:
+    The keys are downloaded again when they are older than an hour, and when a token carries an
+    unknown key ID, at most once every 30 seconds.
+    """
+
+    def __init__(
+        self,
+        jwks_url: str,
+        fetch: FetchJwks = fetch_jwks_over_http,
+        clock: Clock = time.monotonic,
+    ) -> None:
         self._url = jwks_url
         self._fetch = fetch
+        self._clock = clock
         self._keys: dict[str, PyJWK] = {}
-        self._loaded = False
+        self._loaded_at: float | None = None
+        self._unknown_refresh_at: float | None = None
+        self._refresh_failed = False
+        self._lock = threading.Lock()
 
     def _refresh(self) -> None:
         document = self._fetch(self._url)
@@ -144,18 +172,30 @@ class KeyCache:
             key_set = PyJWKSet.from_dict(document)
         except (jwt.PyJWKSetError, jwt.PyJWKError, ValueError) as error:
             raise KeysUnavailable(type(error).__name__) from None
-        self._keys = {key.key_id: key for key in key_set.keys if key.key_id}
-        self._loaded = True
+        # Only RSA keys can check an RS256 signature.
+        self._keys = {
+            key.key_id: key for key in key_set.keys if key.key_id and key.key_type == "RSA"
+        }
+        self._loaded_at = self._clock()
+        self._refresh_failed = False
 
     def get(self, key_id: str) -> PyJWK | None:
-        """The key for ``key_id``; one refresh if it is not known; None if still not known."""
-        if not self._loaded:
-            self._refresh()
-        key = self._keys.get(key_id)
-        if key is None:
-            self._refresh()
+        """The key for ``key_id``, or None if the provider does not have it."""
+        with self._lock:
+            if self._loaded_at is None or self._clock() - self._loaded_at >= MAX_KEY_AGE_SECONDS:
+                self._refresh()
             key = self._keys.get(key_id)
-        return key
+            if key is not None:
+                return key
+            last = self._unknown_refresh_at
+            if last is None or self._clock() - last >= UNKNOWN_KEY_REFRESH_SECONDS:
+                # Both are set before the download, so a failed one also counts.
+                self._unknown_refresh_at = self._clock()
+                self._refresh_failed = True
+                self._refresh()
+            elif self._refresh_failed:
+                raise KeysUnavailable("the last key download failed")
+            return self._keys.get(key_id)
 
 
 def claims_from_payload(payload: Mapping[str, Any]) -> VerifiedClaims:
@@ -185,12 +225,14 @@ class JwtTokenVerifier:
         settings: VerifierSettings,
         fetch: FetchJwks = fetch_jwks_over_http,
         allowed_algorithms: tuple[str, ...] = ALLOWED_ALGORITHMS,
+        clock: Clock = time.monotonic,
     ) -> None:
         self._settings = settings
-        self._keys = KeyCache(settings.jwks_url, fetch)
+        self._keys = KeyCache(settings.jwks_url, fetch, clock)
         self._algorithms = list(allowed_algorithms)
 
     def verify(self, bearer_token: str) -> VerifiedClaims:
+        """See ``TokenVerifier.verify``."""
         token = (bearer_token or "").strip()
         if not token:
             raise TokenRejected("missing_token")
