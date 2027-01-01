@@ -112,7 +112,7 @@ Open points for the walkthrough:
 
 ### HTTP plumbing
 
-Three small modules, with no database. Task C5.
+Three small modules, with no database. Task C5. **Built** in `app/core/request_id.py`, `errors.py` and `logging.py`, with tests in `tests/unit/`. The interfaces below are what they do; the notes under "Built in C5" are the points where the code made a choice.
 
 **Request ID (`app/core/request_id.py`).**
 
@@ -123,7 +123,7 @@ Three small modules, with no database. Task C5.
 **Errors (`app/core/errors.py`).**
 
 - Errors are RFC 9457 problem details with the media type `application/problem+json` and the fields `type`, `title`, `status`, `code` and `request_id`. They never contain patient content.
-- One registry maps each machine code to its status and title. Spec section 13 gives the first codes: `entry.not_found`, `packet.range_too_large`, `share.hash_mismatch`. Added so far: `auth.token_rejected` and `idempotency.key_reused` (both proposed).
+- One registry maps each machine code to its status and title. Spec section 13 gives the first codes: `entry.not_found`, `packet.range_too_large`, `share.hash_mismatch`. The registry in `errors.py` now holds thirteen codes: those three, `idempotency.key_reused`, `auth.token_rejected`, `auth.user_unknown`, `auth.forbidden`, `auth.keys_unavailable` (503, decided by Sandesh on pull request 47), `request.invalid`, `request.rejected`, `route.not_found`, `route.method_not_allowed` and `server.error`. The statuses and titles are proposed, because the spec gives only the code names.
 - Handlers raise `ApiError("entry.not_found")`. An unknown exception becomes a 500 with the code `server.error` and no detail.
 - Request validation errors keep the field path and drop the submitted value, because FastAPI's default response echoes the input, which can be entry text.
 
@@ -134,6 +134,16 @@ Three small modules, with no database. Task C5.
 - Test (task C5): a request carrying a known piece of entry text must not leave that text in any captured log line.
 
 The app factory (task D6) installs the token verifier and these three modules in one place, so any of them can be replaced without touching handlers.
+
+**Built in C5 (for Sumukha to confirm)**
+
+- **Install order.** `install_error_handlers(app)`, then `app.add_middleware(...)` with `UnhandledErrorMiddleware`, `RequestLogMiddleware` and `RequestIdMiddleware`, in that order, so the request ID is the outermost. `tests/unit/http_test_app.py` shows it.
+- **Problem details.** `type` is `urn:thoughtlog:error:<code>` (proposed). A validation error is `request.invalid` with an `errors` list of `loc` and `type` only: the value and the message are dropped, and a field name that is not a plain identifier, or the key of an unexpected field, shows as `*`.
+- **Unexpected errors.** `UnhandledErrorMiddleware` makes a 500 `server.error` problem and does not raise the exception again, so the server prints no traceback (its message could hold entry text). Only the class name reaches the log line.
+- **Request ID.** Kept in a context variable and in `request.state.request_id`.
+- **User ID in the log.** A handler sets `request.state.user_id`; the log line includes it when present. Task D7 sets it.
+- **Server access log.** `configure_logging()` switches off `uvicorn.access`, because it prints the path and query string. The app factory (D6) calls it. Until then `poe run` still prints that log.
+- **New dev dependency:** `httpx`, which FastAPI's test client needs.
 
 ### Confirmation (task B3)
 
