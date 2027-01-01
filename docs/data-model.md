@@ -463,6 +463,8 @@ Decides: Sumukha.
 
 ## 7. Agreed changes
 
+**Where this section differs from the sections above, this section is newer.** The sections above have not been rewritten yet.
+
 ### Positions recorded before the walkthrough
 
 Sumukha's answers to the questions that are his, sent to Dimple in chat on 7 December 2026. These are positions, not decisions: nothing is agreed until the walkthrough, and the sections above have not been changed to match.
@@ -488,6 +490,39 @@ Sriranjini's and Chandan's answers, posted on pull request 18 on 13 December 202
 | Q17 (offsets and normalisation) | Prefers the first option: the app normalises to NFC before it counts and before it saves, so both count the same text. Android has this built in for minSdk 26. The server's count still decides. He builds it in task D3. Confirmed in the team chat on 18 December 2026, adding that the app counts on an NFC copy and does not change the text while the patient types. | Chandan | Decided, see Q17 above |
 
 Sriranjini's confirmation box below stays unticked: she confirmed the roles and token claims (pull request 27), and will check the span and packet tables after her task B1.
+
+### Decided by Sandesh in writing (received 1 January 2027)
+
+| Question | Decision |
+| --- | --- |
+| Q1 (`clinic_id`) | As recommended. Also add a composite foreign key, so a row's `clinic_id` always matches its parent's. |
+| Q4 (keyed hash on audit events) | As recommended. D23 is already in the current spec's decisions register. |
+| Q5 (audit chain and erasure) | **Changed.** Audit rows are never rewritten, not even during erasure. After Q10 the erased user's row holds no personal data, so its ID is already a pseudonym. Keep `subject_patient_id` in the hash, and give no role update or delete on `audit_event`. Use the trigger. |
+| Q6 (audit privileges) | As recommended. |
+| Q9 (deleting an entry) | As recommended. When spans are deleted, delete the citations that point to them too. The clinical advisor reviews this answer before any real patient uses the app. |
+| Q10 (`app_user` after erasure) | As recommended. Also clear `entra_object_id`, because it still identifies the person. |
+| Q12 (therapist reads) | As recommended. |
+| Q13 (private entries and spans) | As recommended. `app_role` cannot insert spans, and the worker comes later: Dimple proposes how cutting on save runs until then. |
+| Q14 (a new patient's first request) | As recommended. |
+| Q15 (roles and erasure) | As recommended. |
+| Shrinivas's spans and revisions confirmation | Sriranjini confirms in place of Shrinivas. |
+
+**Two traps for task C7**, both reproduced by Sandesh on PostgreSQL 16:
+
+- **Q12.** A policy that reads another table sees only the rows the current user may see there. A therapist cannot see `claim_review`, so a "not removed" check written directly in the policy finds nothing, and the removed statement is shown. Put that check in a helper function.
+- **Q5, Q12, Q14 and Q15.** Forced row-level security also applies to functions owned by `owner_role`. In the test, such a function could not see the rows it needed. Use a separate no-login role to own these functions, with its own policies for the tables they use.
+
+### Answers from Sumukha, Sriranjini and Dimple (18 December 2026 to 1 January 2027)
+
+| Question | Answer | Who | Status |
+| --- | --- | --- | --- |
+| Q2 (revision key) | `entry_body` gets `revision`, and `entry` gets `current_revision`. | Sumukha and Dimple | Agreed |
+| Q3 (retired spans) | Sumukha wrote that nothing has changed since the position above. | Sumukha | Open |
+| Q7 (reviewed hash) | Option (a): RFC 8785 canonical JSON, SHA-256 over its UTF-8 bytes. | Sumukha and Sriranjini | Agreed |
+| Q8 (removal cause), Q16 (idempotency) | As in the positions above. | Sumukha | Agreed |
+| Q11 (dropped claims) | Not in the database. The harness runs offline. | Sriranjini | Sumukha to confirm |
+| Q18 (status and date) | Allowed `entry.status` moves are written as a table here and enforced in code. The app always sends `entry_date`; there is no server default. | Sumukha and Dimple | Agreed; table still to be written |
+| `span.segmenter_version` (new) | Add it, so we know which version of the sentence cutter cut which spans. | Sriranjini and Dimple | Sumukha to confirm |
 
 ### Agreed at the walkthrough
 

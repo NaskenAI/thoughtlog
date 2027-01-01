@@ -83,8 +83,8 @@ You do not need Docker on your laptop to get a CI check. Everything that needs a
 
 How they are enforced:
 
-- **Today:** nothing in GitHub blocks a direct push. The guard workflow `.github/workflows/guard-main.yml` runs on every push to `main`. It asks GitHub whether the pushed commit came from a merged pull request, retries three times ten seconds apart, and fails if not. A red run is raised with Sandesh the same day. It passed on every merge and failed on a deliberate direct push.
-- **Possible:** the repository is public, so GitHub can enforce the rules with a ruleset that requires the summary check. Sandesh would set it up.
+- **Ruleset:** "Rules for main" has been active since 1 January 2027. It requires a pull request with one approval and the summary check, and blocks force-pushes and deletion of `main`.
+- **Guard workflow:** `.github/workflows/guard-main.yml` still runs on every push to `main` and fails if the commit did not come from a merged pull request. The two direct commits made before the ruleset (71e3080 and 481294c) stay as they are.
 - **Merging:** the repository allows squash merges only, and deletes the branch after a merge.
 
 ### A trap with squash merges
@@ -106,7 +106,11 @@ To be filled in at the walkthrough: the date, who was there, and what changed in
 
 | Change | Decided by | Date |
 | --- | --- | --- |
-| | | |
+| Rules for main are enforced by a ruleset (section 4). Nobody needs to set up commit signing: we only squash-merge, and GitHub signs those commits. | Sandesh | received 1 January 2027 |
+| The current folder layout stays. Evaluation stays in `pipeline/`; there is no `eval/` folder. | Sandesh | received 1 January 2027 |
+| Health checks are `/healthz` and `/readyz` (task D6). They replace `/v1/health` in the spec. | Sandesh | received 1 January 2027 |
+| A leaked secret: revoke it first, then tell Sandesh straight away. | Sandesh | received 1 January 2027 |
+| Questions go in the Nasken app; WhatsApp only for urgent matters. | Sandesh | received 1 January 2027 |
 
 ## 7. Confirmations (task B1)
 

@@ -6,6 +6,7 @@ Shared design tokens, read by both the Android app and the web app. Owner: Dimpl
 
 Every change to `tokens.json` gets a line here, newest first, so Chandan sees what moved.
 
+- **Decisions recorded (no change to `tokens.json`):** the light `outline`, the dark theme and keeping the extra roles on Android are decided. See "Confirmations".
 - **Proposal 1 (task B2, not agreed yet):** first version of `tokens.json`, from design doc section 3. Adds dark-theme values, `onSecondary` and `outlineVariant`, and replaces the light `outline` with a darker value, because the design doc's own value fails its border contrast rule. See "Open points".
 
 ## What is here
@@ -83,4 +84,10 @@ Status: proposed, to confirm at the walkthrough. See open point 6.
 ## Confirmations (task B2)
 
 - [x] Chandan: the names and values work for the Compose theme (review on pull request 19, 7 December 2026).
-- [ ] Open points 1, 2 and 6 are decided at the walkthrough, and the decisions are written here and in the changelog.
+- [x] Open points 1, 2 and 6 are decided, and the decisions are written here and in the changelog.
+
+**Decisions**
+
+1. `outline` is `#80848A`, and `#C6C9CC` stays as `outlineVariant` for dividers (Sandesh, 17 December 2026 and again in writing).
+2. The dark theme values are accepted (Sandesh, received 1 January 2027). Chandan checked them on Android 16 and Android 8 emulators (21 December 2026); Sandesh asks for a check on a real phone too.
+6. The extra Material 3 roles and styles stay on the Android side (Dimple and Chandan, 21 December 2026).
