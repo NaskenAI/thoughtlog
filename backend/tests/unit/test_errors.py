@@ -32,6 +32,10 @@ def test_the_codes_the_spec_names_are_there() -> None:
         assert code in ERROR_REGISTRY
 
 
+def test_unavailable_sign_in_keys_are_a_503_not_a_401() -> None:
+    assert ERROR_REGISTRY["auth.keys_unavailable"].status == 503
+
+
 def test_an_unregistered_code_cannot_be_raised() -> None:
     with pytest.raises(KeyError):
         ApiError("made.up")

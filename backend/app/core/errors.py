@@ -47,6 +47,8 @@ ERROR_REGISTRY: Mapping[str, ErrorSpec] = MappingProxyType(
         "auth.token_rejected": ErrorSpec(401, "The sign-in token was not accepted"),
         "auth.user_unknown": ErrorSpec(403, "This user is not known to ThoughtLog"),
         "auth.forbidden": ErrorSpec(403, "This is not allowed"),
+        # The identity provider's keys cannot be fetched, so the token cannot be checked.
+        "auth.keys_unavailable": ErrorSpec(503, "Sign-in cannot be checked right now"),
         "request.invalid": ErrorSpec(422, "The request is not valid"),
         "request.rejected": ErrorSpec(400, "The request was rejected"),
         "route.not_found": ErrorSpec(404, "There is nothing at this address"),

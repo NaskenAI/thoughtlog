@@ -123,7 +123,7 @@ Three small modules, with no database. Task C5. **Built** in `app/core/request_i
 **Errors (`app/core/errors.py`).**
 
 - Errors are RFC 9457 problem details with the media type `application/problem+json` and the fields `type`, `title`, `status`, `code` and `request_id`. They never contain patient content.
-- One registry maps each machine code to its status and title. Spec section 13 gives the first codes: `entry.not_found`, `packet.range_too_large`, `share.hash_mismatch`. The registry in `errors.py` now holds twelve codes: those three, `idempotency.key_reused`, `auth.token_rejected`, `auth.user_unknown`, `auth.forbidden`, `request.invalid`, `request.rejected`, `route.not_found`, `route.method_not_allowed` and `server.error`. The statuses and titles are proposed, because the spec gives only the code names.
+- One registry maps each machine code to its status and title. Spec section 13 gives the first codes: `entry.not_found`, `packet.range_too_large`, `share.hash_mismatch`. The registry in `errors.py` now holds thirteen codes: those three, `idempotency.key_reused`, `auth.token_rejected`, `auth.user_unknown`, `auth.forbidden`, `auth.keys_unavailable` (503, decided by Sandesh on pull request 47), `request.invalid`, `request.rejected`, `route.not_found`, `route.method_not_allowed` and `server.error`. The statuses and titles are proposed, because the spec gives only the code names.
 - Handlers raise `ApiError("entry.not_found")`. An unknown exception becomes a 500 with the code `server.error` and no detail.
 - Request validation errors keep the field path and drop the submitted value, because FastAPI's default response echoes the input, which can be entry text.
 
