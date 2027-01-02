@@ -254,12 +254,13 @@ A table, `idempotency_key` **(proposed)**, kept for 24 hours:
 
 ### 4.6 Text offsets, the length limit and normalisation
 
-Proposed agreement with Sriranjini, from her questions 4 and 5 in `docs/questions-pipeline.md` and Chandan's reply on pull request 10. To be confirmed at the walkthrough.
+Agreed by Sriranjini, Chandan and Dimple, who decide this question (Q17 in section 7). It comes from Sriranjini's questions 4 and 5 in `docs/questions-pipeline.md`, Chandan's reply on pull request 10, and the answers on pull request 18. The walkthrough can still note it.
 
 - **Unit: Unicode code points** for `char_start`, `char_end`, `char_count` and the 10,000-character limit (FR-P-11; 20,000 for confirmed photo and voice text). `char_start` is included and `char_end` is excluded.
 - **Normalisation: the backend normalises to NFC when it saves.** `body_text` is the normalised text. The segmenter never changes text. Offsets and hashes refer to the normalised text (hashes over its UTF-8 bytes).
-- The server counts after normalisation and its count decides. The app counts code points before normalisation, so the two can differ. Normalisation can make text shorter or longer (Sriranjini's correction, see Q17 in section 7).
-- Chandan's app still counts UTF-16 units. He plans to switch in task D3.
+- **The app normalises to NFC before it counts and before it saves.** It counts on an NFC copy of the text and does not change the text while the patient types. The app and the server then count the same text, so no margin is needed. Normalisation can make text shorter or longer (Sriranjini's correction, see Q17 in section 7), which is why the app must not count the text as typed.
+- The server counts after normalisation and its count decides.
+- Chandan's app still counts UTF-16 units today. He builds the code-point count and the NFC step in task D3.
 
 ### 4.7 The hash the patient reviews, and what the therapist sees
 
@@ -447,6 +448,7 @@ Recommend: use HMAC-SHA-256 with a key ID for the request hash too, and the tabl
 
 **Q17. Offsets, the length limit and normalisation.** Section 12 does not say whether `char_start`, `char_end`, `char_count` and the 10,000-character limit count code points or UTF-16 units, or whether text is normalised on save.
 Recommend: the proposal in section 4.6 (code points, NFC in the backend). Sriranjini and Chandan have already agreed code points on pull request 10. Decides: Sriranjini, me and Chandan.
+**Decided:** code points; the app normalises to NFC before it counts and before it saves; the backend also normalises when it saves, and the server's count decides. Sriranjini agreed on pull request 18 on 15 December 2026, Dimple on 16 December 2026, and Chandan confirmed in the team chat on 18 December 2026. Section 4.6 has the rule.
 
 **Q18. `entry.status` has no transitions, and `entry_date` has no default.** The values are received, processing, awaiting_confirmation, ready, rejected, held and failed. Which move to which is not written down. An entry could be `held` and awaiting confirmation. For `entry_date`, the spec says "set by the patient", with no default or time zone.
 Recommend: add a transition table to this file at the walkthrough. Default `entry_date` to the device-local date of `written_at`, sent by the app. Decides: Sumukha and me.
@@ -482,8 +484,8 @@ Sriranjini's and Chandan's answers, posted on pull request 18 on 13 December 202
 | Q11 (dropped claims) | Agrees with option (b). The evaluation harness (D5) runs offline and never reads the database. Its reports list dropped claims by ID and type, not their text. | Sriranjini | Agrees, to confirm |
 | Q13 (segmenting private entries) | No preference: the segmenter works either way. | Sriranjini | Open, Sandesh and Sumukha decide |
 | Q15 (database roles) | Agrees with `owner_role`, `app_role` and `worker_role`, as in `docs/local-stack.md`. Erasure is Sandesh's call. | Sriranjini | Names agree; erasure open |
-| Q17 (offsets and normalisation) | Agrees: code points, NFC in the backend, the segmenter never changes text. Correction: NFC can also make text longer (for example Devanagari U+0958 becomes 2 code points), so an entry near the limit could pass in the app and fail on the server. Options: the app normalises before counting, the server checks before normalising, or a small margin. | Sriranjini | Open |
-| Q17 (offsets and normalisation) | Prefers the first option: the app normalises to NFC before it counts and before it saves, so both count the same text. Android has this built in for minSdk 26. The server's count still decides. He would do it in task D3. | Chandan | Open, Dimple and Sriranjini decide |
+| Q17 (offsets and normalisation) | Agrees: code points, NFC in the backend, the segmenter never changes text. Correction: NFC can also make text longer (for example Devanagari U+0958 becomes 2 code points), so an entry near the limit could pass in the app and fail on the server. Options: the app normalises before counting, the server checks before normalising, or a small margin. On 15 December 2026 she agreed with Chandan's answer: the app normalises before it counts and before it saves. | Sriranjini | Decided, see Q17 above |
+| Q17 (offsets and normalisation) | Prefers the first option: the app normalises to NFC before it counts and before it saves, so both count the same text. Android has this built in for minSdk 26. The server's count still decides. He builds it in task D3. Confirmed in the team chat on 18 December 2026, adding that the app counts on an NFC copy and does not change the text while the patient types. | Chandan | Decided, see Q17 above |
 
 Sriranjini's confirmation box below stays unticked: she confirmed the roles and token claims (pull request 27), and will check the span and packet tables after her task B1.
 
