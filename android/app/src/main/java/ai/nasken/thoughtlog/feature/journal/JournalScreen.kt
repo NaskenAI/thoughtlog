@@ -65,7 +65,7 @@ fun JournalScreen(
     uiState: JournalUiState,
     onDraftChanged: (String) -> Unit,
     onSave: () -> Unit,
-    onDelete: (Long) -> Unit,
+    onDelete: (String) -> Unit,
     onHelp: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -133,7 +133,7 @@ fun JournalScreen(
                 )
                 Spacer(Modifier.height(Spacing.m))
             }
-            if (uiState.entries.isEmpty()) {
+            if (uiState.showsEmptyState) {
                 item {
                     Text(
                         text = stringResource(R.string.journal_empty),
@@ -185,8 +185,8 @@ private fun JournalScreenPreview() {
             uiState = JournalUiState(
                 draft = "Today was calm.",
                 entries = listOf(
-                    JournalEntry(id = 2, text = "Slept well.", createdAtEpochMillis = 0L),
-                    JournalEntry(id = 1, text = "First entry.", createdAtEpochMillis = 0L),
+                    previewEntry(id = "2", text = "Slept well."),
+                    previewEntry(id = "1", text = "First entry."),
                 ),
             ),
             onDraftChanged = {},
@@ -196,3 +196,17 @@ private fun JournalScreenPreview() {
         )
     }
 }
+
+private fun previewEntry(
+    id: String,
+    text: String,
+): JournalEntry =
+    JournalEntry(
+        id = id,
+        text = text,
+        writtenAtEpochMillis = 0L,
+        isPrivate = false,
+        mood = null,
+        createdAtEpochMillis = 0L,
+        updatedAtEpochMillis = 0L,
+    )

@@ -73,6 +73,8 @@
     <string name="lock_setup_mismatch">The two PINs don\'t match yet. Type the same digits in both fields.</string>
     <string name="lock_setup_biometrics">Unlock with fingerprint or face</string>
     <string name="lock_setup_explains">ThoughtLog locks whenever you leave it for 2 minutes.</string>
+    <!-- Only on a phone without a screen lock. Proposed wording (docs/questions-android.md, row 30) -->
+    <string name="lock_setup_no_screen_lock">To help keep your journal private, set a screen lock in your phone\'s settings.</string>
 
     <!-- App lock (the real PIN and biometric lock come with task D1) -->
     <string name="lock_title">ThoughtLog is locked</string>

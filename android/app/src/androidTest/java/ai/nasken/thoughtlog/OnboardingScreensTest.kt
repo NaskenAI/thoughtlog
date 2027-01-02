@@ -360,6 +360,12 @@ private val STEP_SCREENS: List<StepScreen> = listOf(
     StepScreen("set app lock, PINs differ", step = 6) {
         SetAppLock(SetAppLockUiState(pin = "1234", confirmPin = "13"))
     },
+    // The highest the step gets: the notice of a phone without a screen lock and the error.
+    StepScreen("set app lock, no screen lock, PINs differ", step = 6) {
+        SetAppLock(
+            SetAppLockUiState(pin = "1234", confirmPin = "13", showScreenLockNotice = true),
+        )
+    },
 )
 
 @Composable

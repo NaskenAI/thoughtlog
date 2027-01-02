@@ -202,8 +202,16 @@ class JournalLargeFontTest {
         const val ONE_DP = 1f
 
         // Test text only, obviously not a real entry.
-        val FIVE_ENTRIES = (1L..5L).map { number ->
-            JournalEntry(id = number, text = "Test entry $number", createdAtEpochMillis = 0L)
+        val FIVE_ENTRIES = (1..5).map { number ->
+            JournalEntry(
+                id = "entry-$number",
+                text = "Test entry $number",
+                writtenAtEpochMillis = 0L,
+                isPrivate = false,
+                mood = null,
+                createdAtEpochMillis = 0L,
+                updatedAtEpochMillis = 0L,
+            )
         }
     }
 }

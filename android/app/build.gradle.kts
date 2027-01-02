@@ -55,6 +55,11 @@ android {
         compose = true
     }
 
+    testOptions {
+        // Device tests that Gradle starts run with the phone's animations off.
+        animationsDisabled = true
+    }
+
     lint {
         // DoD: accessibility lint findings are errors. The list is in lint.xml.
         lintConfig = file("lint.xml")
@@ -62,6 +67,13 @@ android {
         warningsAsErrors = false
         checkDependencies = false
     }
+}
+
+// Room writes the database's schema into app/schemas, one JSON file for each version. The
+// files are in git: a new version shows there in review, and the test of its migration
+// reads them.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
@@ -82,6 +94,9 @@ dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.hilt.navigation.compose)
+
+    implementation(libs.androidx.room.runtime)
+    ksp(libs.androidx.room.compiler)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

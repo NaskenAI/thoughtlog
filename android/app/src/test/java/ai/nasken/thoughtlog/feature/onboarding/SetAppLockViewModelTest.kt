@@ -1,5 +1,6 @@
 package ai.nasken.thoughtlog.feature.onboarding
 
+import ai.nasken.thoughtlog.security.DeviceLock
 import androidx.lifecycle.SavedStateHandle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,7 +19,8 @@ class SetAppLockViewModelTest {
     @Before
     fun setUp() {
         savedState = SavedStateHandle()
-        viewModel = SetAppLockViewModel(savedState)
+        // A phone with a screen lock. The tests of the notice make their own ViewModel.
+        viewModel = SetAppLockViewModel(savedState, FakeDeviceLock(secure = true))
     }
 
     @Test
@@ -88,10 +90,50 @@ class SetAppLockViewModelTest {
 
         // What Android does after it ended the app in the background: a new ViewModel, the
         // same saved state. The PIN fields are empty on purpose.
-        val restored = SetAppLockViewModel(savedState)
+        val restored = SetAppLockViewModel(savedState, FakeDeviceLock(secure = true))
 
         val expected = SetAppLockUiState(pin = "", confirmPin = "", useBiometrics = true)
         assertEquals(expected, restored.uiState.value)
+    }
+
+    @Test
+    fun `the screen lock notice shows only on a phone without a screen lock`() {
+        val withLock = SetAppLockViewModel(SavedStateHandle(), FakeDeviceLock(secure = true))
+        val withoutLock = SetAppLockViewModel(SavedStateHandle(), FakeDeviceLock(secure = false))
+
+        assertFalse(withLock.uiState.value.showScreenLockNotice)
+        assertTrue(withoutLock.uiState.value.showScreenLockNotice)
+    }
+
+    @Test
+    fun `the notice goes away after the patient set a screen lock and came back`() {
+        val phone = FakeDeviceLock(secure = false)
+        val viewModel = SetAppLockViewModel(SavedStateHandle(), phone)
+        assertTrue(viewModel.uiState.value.showScreenLockNotice)
+
+        // In the phone's settings, outside the app. Back in the app the step is resumed.
+        phone.secure = true
+        viewModel.onResumed()
+
+        assertFalse(viewModel.uiState.value.showScreenLockNotice)
+    }
+
+    @Test
+    fun `coming back does not touch what was typed`() {
+        val viewModel = SetAppLockViewModel(SavedStateHandle(), FakeDeviceLock(secure = false))
+        viewModel.onPinChanged("2580")
+        viewModel.onConfirmPinChanged("25")
+        viewModel.onUseBiometricsChanged(true)
+
+        viewModel.onResumed()
+
+        val expected = SetAppLockUiState(
+            pin = "2580",
+            confirmPin = "25",
+            useBiometrics = true,
+            showScreenLockNotice = true,
+        )
+        assertEquals(expected, viewModel.uiState.value)
     }
 
     private fun canContinueWith(
@@ -102,4 +144,9 @@ class SetAppLockViewModelTest {
         viewModel.onConfirmPinChanged(confirmPin)
         return viewModel.uiState.value.canContinue
     }
+}
+
+/** Answers for the phone: with or without a screen lock. */
+private class FakeDeviceLock(var secure: Boolean) : DeviceLock {
+    override fun isSecure(): Boolean = secure
 }
