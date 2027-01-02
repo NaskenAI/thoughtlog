@@ -19,12 +19,12 @@ Everything here is synthetic; no real patient data, no secrets.
   data-extraction rules that exclude everything (tested since task D2).
 - Quality gates: `lint.xml` makes four accessibility checks and two hard-coded-text checks fail the
   build (they look at XML layouts and View code; Compose screens are checked by hand, see below),
-  ktlint runs from Gradle, 59 unit tests run on the JVM (the journal ViewModel, the entry
-  repository, the design tokens and the four onboarding ViewModels), 52 instrumented tests run
-  on the emulator (a smoke test, two journal flow tests, three Journal tests at 200% font, nine
-  navigation tests, five theme tests, seven component tests, fourteen onboarding tests, five
-  database tests, two storage tests and four backup-rule tests; 51 on API 26, where one font
-  test does not apply).
+  ktlint runs from Gradle, 66 unit tests run on the JVM (the journal ViewModel, the entry
+  repository, sign-out, the design tokens and the four onboarding ViewModels), 55 instrumented
+  tests run on the emulator (a smoke test, two journal flow tests, three Journal tests at 200%
+  font, nine navigation tests, five theme tests, seven component tests, fourteen onboarding
+  tests, one sign-out test, seven database tests, two storage tests and four backup-rule tests;
+  54 on API 26, where one font test does not apply).
 - How the parts fit together and the accessibility plan: the two sections after "Package map".
 
 ## What you need
@@ -118,7 +118,8 @@ ai.nasken.thoughtlog
   data/model             JournalEntry; DataResult and DataError (what a call that can fail
                          gives back)
   data/repository        EntryRepository (interface), RoomEntryRepository; SignInRepository
-                         and InviteRepository (interfaces) with their fakes for task set 1
+                         and InviteRepository (interfaces) with their fakes for task set 1;
+                         SignOut (the one way to sign out)
   data/local             the Room database (see "Local storage"): ThoughtLogDatabase,
                          EntryEntity and EntryDao, DraftEntity and DraftDao
   data/remote            ThoughtLogApi placeholder (generated from OpenAPI in C4)
@@ -183,7 +184,8 @@ repository package so storage and API code can both use it.
   repeats it.
 - Participant notice: the text is a clearly marked placeholder ("[Placeholder] ..."), and so
   is the Privacy notice dialog. "Accept" turns on when the end of the notice is on screen.
-  "Not now" signs out (the fake) and goes back to Welcome.
+  "Not now" clears the journal, signs out (the fake) and goes back to Welcome. When the phone
+  cannot clear the journal, the patient stays signed in and on this step.
 - Set app lock: a PIN of 4 to 6 digits, typed twice, and the fingerprint or face switch (only
   its state; task D1 adds the prompt and the lock itself). The PIN is never stored and never
   put in `SavedStateHandle`.
@@ -191,7 +193,7 @@ repository package so storage and API code can both use it.
   begins with a notice that suggests setting one, because Android protects what the app
   stores with that lock. The step asks `DeviceLock` (Android's
   `KeyguardManager.isDeviceSecure`) when it opens and each time the patient comes back to
-  it. The sentence is a proposal (row 30).
+  it. Sandesh confirmed the sentence and its place (row 30).
 - State: each step with fields has a ViewModel that writes them to `SavedStateHandle`, so they
   come back after a rotation and after Android ended the app in the background. The PIN is
   the exception: its two fields come back empty, on purpose. The card on show is kept by the
@@ -229,7 +231,15 @@ repository package so storage and API code can both use it.
   A later change to a table: raise `version`, add a `Migration` to the builder in
   `DatabaseModule`, commit the new JSON file, and test the migration against both files (that
   needs `room-testing`, which is not added yet). There is no destructive fallback: a version
-  without a migration fails, it never empties the journal.
+  without a migration fails, it never empties the journal. A damaged file does: Android's
+  default (`SupportSQLiteOpenHelper.Callback.onCorruption`) deletes it, and until task D5
+  uploads entries the phone has the only copy. Keeping the damaged file is on the list in
+  `../docs/android-next.md`.
+- Sign-out clears the journal (spec FR-P-06). `SignOut` is the one way to sign out: it deletes
+  all entries and the unsaved draft in one transaction and only then signs out. If the phone
+  cannot delete them, nobody is signed out. The PIN (task D1) and the tokens (task D5) are
+  cleared there too when they exist. `SignOutFlowTest` saves an entry, starts the app's screen
+  again, takes "Not now", signs in again and finds an empty Journal.
 - Nothing is backed up or moved to another phone (decision D25). `android:allowBackup` is
   false, and both rule files exclude every domain: `backup_rules.xml` for Auto Backup on
   Android 8 to 11, `data_extraction_rules.xml` for cloud backup and device transfer on
@@ -393,12 +403,12 @@ navController.navigate(EntryDetail(entryId = id))
 
 ### 4. How errors reach the screen
 
-- Today (since D2): one failure path. `RoomEntryRepository` catches a database error on save
-  and on delete (`android.database.SQLException`, for example when the phone is full) and
-  returns `DataResult.Failure(DataError.Storage)`. The exception is not kept and not logged.
-  The Journal then keeps the typed text, or the entry. It shows no message yet, and a
-  database error while the list is read is not caught and would end the app: both are row 31
-  of `../docs/questions-android.md`. `require` in the repository guards programmer errors
+- Today (since D2): one failure path. `RoomEntryRepository` catches a database error on save,
+  on delete, on clear and while the list is read (`android.database.SQLException`, for example
+  when the phone is full) and gives `DataResult.Failure(DataError.Storage)`. The exception is
+  not kept and not logged. The Journal then keeps the typed text, or the entry, and does not
+  say that it is empty when it could not be read. It shows no message yet; the sentences are in
+  row 31 of `../docs/questions-android.md`. `require` in the repository guards programmer errors
   only.
 - Proposed chain (D5): the data layer catches -> a typed error -> the ViewModel -> the UI
   state -> the screen shows the design doc's wording.
@@ -457,13 +467,13 @@ fake is a small hand-written stand-in for a real class.
 | Accessibility | labels, touch targets, contrast | Compose UI test + checks | emulator |
 | Whole flow | one path through the app | Compose UI test | emulator |
 
-- Today: `JournalViewModelTest` (10 JVM tests, a fake repository, kotlinx-coroutines-test) and
+- Today: `JournalViewModelTest` (11 JVM tests, a fake repository, kotlinx-coroutines-test) and
   `DesignTokensTest` (5 JVM tests: contrast pairs, colours, font names); `AppSmokeTest`,
   `JournalFlowTest`, `NavigationShellTest` (nine tests: tabs, Help, Back, rotation),
   `ThemeFontTest` (3), `StartWindowThemeTest` (2), `ComponentsTest` (6) and
   `ComponentGalleryTest` (1) on the emulator. The other rows are proposed.
 - Since C3, on the JVM: `SignInViewModelTest` (15), `InviteCodeViewModelTest` (8),
-  `ParticipantNoticeViewModelTest` (5) and `SetAppLockViewModelTest` (5). They use the
+  `ParticipantNoticeViewModelTest` (6) and `SetAppLockViewModelTest` (5). They use the
   onboarding fakes, a test dispatcher for the 30 seconds of the resend wait, and a second
   ViewModel on the same `SavedStateHandle` for process death. On the emulator:
   `OnboardingFlowTest` (10: the six steps to the Journal, the cards, New entry, Back, "Not
@@ -482,14 +492,17 @@ fake is a small hand-written stand-in for a real class.
   then runs its click action, as TalkBack does. The tabs, Help, Back and New entry do not
   move with the keyboard and get a real touch (`performClick()`); so does "Send code" in the
   keyboard test, once the keyboard has stopped.
-- Since D2, on the JVM: `RoomEntryRepositoryTest` (8, over a fake DAO: the UUID, the times of
-  a fixed clock, the trimmed text, the 10,000 limit, the mapping, delete, and a database
-  error that comes back as `DataError.Storage`). `JournalViewModelTest` has five more tests
-  (the empty sentence waits for the database, a failed save keeps the text, a failed delete
-  keeps the entry, a second Save during a save adds no second entry) and
+- Since D2, on the JVM: `RoomEntryRepositoryTest` (11, over a fake DAO: the UUID, the times of
+  a fixed clock, the trimmed text, the 10,000 limit, the mapping, delete, clear, and a database
+  error on a write or a read that comes back as `DataError.Storage`) and `SignOutTest` (2: the
+  journal goes first, and a failure signs nobody out). `JournalViewModelTest` has six more
+  tests (the empty sentence waits for the database, a failed save keeps the text, a failed
+  delete keeps the entry, a second Save during a save adds no second entry, a journal that
+  cannot be read is not called empty) and
   `SetAppLockViewModelTest` three more (8: the screen-lock notice). On the emulator:
-  `ThoughtLogDatabaseTest` (5: the order, every field, delete, the one draft, and entries and
-  draft after the database was closed and its file opened again), `LocalStorageTest` (2) and
+  `ThoughtLogDatabaseTest` (7: the order, every field, delete, the one draft, the clearing of
+  both tables, both or neither, and entries and draft after the database was closed and its
+  file opened again), `SignOutFlowTest` (1), `LocalStorageTest` (2) and
   `BackupRulesTest` (4), both described under "Local storage"; one more test in
   `OnboardingFlowTest` (11: the screen-lock notice) and in `JournalFlowTest` (2: an entry
   that was in the database before the Journal opened), and one more case in
@@ -650,9 +663,9 @@ What "from the start" means:
 - Onboarding runs on fakes (sign in, invite code, accepting the notice), its notice texts are
   placeholders, and none of it is stored. The Lock screen has no real logic and nothing opens
   it. Summaries and Me show only their empty-state text.
-- The Journal says nothing when the phone could not save or delete an entry: the typed text,
-  or the entry, stays (row 31 of `../docs/questions-android.md`). The `draft` table has no
-  caller until the Write screen (task D3).
+- The Journal says nothing when the phone could not save or delete an entry, or could not read
+  the list: the typed text, or the entry, stays (row 31 of `../docs/questions-android.md`). The
+  `draft` table has no caller until the Write screen (task D3).
 - Help shows the crisis contacts as fixed text. The call buttons that open the dialler, the
   clinic's own number, content from the server, the "help opened" count and the safety plan
   belong to the safety help screen, which is not in task set 1. They go on the list in
