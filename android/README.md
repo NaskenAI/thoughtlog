@@ -19,7 +19,7 @@ Everything here is synthetic; no real patient data, no secrets.
   data-extraction rules that exclude everything (tested since task D2).
 - Quality gates: `lint.xml` makes four accessibility checks and two hard-coded-text checks fail the
   build (they look at XML layouts and View code; Compose screens are checked by hand, see below),
-  ktlint runs from Gradle, 53 unit tests run on the JVM (the journal ViewModel, the entry
+  ktlint runs from Gradle, 59 unit tests run on the JVM (the journal ViewModel, the entry
   repository, the design tokens and the four onboarding ViewModels), 52 instrumented tests run
   on the emulator (a smoke test, two journal flow tests, three Journal tests at 200% font, nine
   navigation tests, five theme tests, seven component tests, fourteen onboarding tests, five
@@ -170,6 +170,13 @@ repository package so storage and API code can both use it.
 - The invite field keeps 8 letters and digits in upper case and shows them as XXXX-XXXX; a
   pasted code may have the hyphen or spaces. "Resend code" comes 30 seconds after a code was
   asked for; before that a line counts the seconds down.
+- A code belongs to the address it was sent to. When the patient changes the email address, Sign
+  in goes back to "Send code" at once: the typed code, its error and the wait are gone, the age
+  box stays. `confirmCode` takes the address and the code together, and the fake refuses a code
+  for another address than the one it last "sent" one to. After Android started the app anew the
+  fake has sent none and accepts any address. An answer that comes late for an address (or a code)
+  that is no longer on the screen changes nothing. "Resend code" clears the old code and its
+  error.
 - How ThoughtLog works: three cards that can be swiped; "Next" goes on without swiping. The
   texts are the design doc's, word for word. Card 3 ends with the product's own safety
   sentence; like the Help text it is only in `strings.xml`, and no test, comment or log
@@ -196,8 +203,8 @@ repository package so storage and API code can both use it.
   (`theButtonsStayAboveTheKeyboard`) fails without that line. The test is skipped where a
   hardware keyboard keeps the on-screen keyboard away. The Android 16 emulator reports one:
   there the test runs after `adb shell settings put secure show_ime_with_hard_keyboard 1`.
-- Left out: the language choice on Welcome (row 27). The wording the design doc does not give
-  is proposed in row 26.
+- Left out: the language choice on Welcome, until the Kannada strings exist (row 27). The
+  wording the design doc does not give is in row 26; Sandesh confirmed it.
 - After onboarding the Journal shows the empty-state sentence of design doc section 13 and the
   New entry button. Until task D3 brings the Write screen, New entry moves the focus to the
   entry field on the Journal and opens the keyboard.
@@ -430,9 +437,9 @@ navController.navigate(EntryDetail(entryId = id))
   request) adds the bearer token from a `TokenProvider` interface; the debug sign-in fills it,
   and tokens stay in memory. Plain HTTP to localhost only through a debug-only network
   security config; HTTPS only in release (FR-P-83).
-- Open: where the OpenAPI document lives in the monorepo. The web app's types are generated
-  from the same document, with a CI check that fails when they are stale
-  (`../web/README.md`), so it is one decision for Android and web (point 7).
+- The OpenAPI document is `docs/openapi.yaml` (answered 2026-12-28, point 7). The web app's types
+  are generated from the same document, with a CI check that fails when they are stale
+  (`../web/README.md`), so it is one place for Android and web.
 
 ### 6. Tests for each layer
 
@@ -455,7 +462,7 @@ fake is a small hand-written stand-in for a real class.
   `JournalFlowTest`, `NavigationShellTest` (nine tests: tabs, Help, Back, rotation),
   `ThemeFontTest` (3), `StartWindowThemeTest` (2), `ComponentsTest` (6) and
   `ComponentGalleryTest` (1) on the emulator. The other rows are proposed.
-- Since C3, on the JVM: `SignInViewModelTest` (9), `InviteCodeViewModelTest` (8),
+- Since C3, on the JVM: `SignInViewModelTest` (15), `InviteCodeViewModelTest` (8),
   `ParticipantNoticeViewModelTest` (5) and `SetAppLockViewModelTest` (5). They use the
   onboarding fakes, a test dispatcher for the 30 seconds of the resend wait, and a second
   ViewModel on the same `SavedStateHandle` for process death. On the emulator:
@@ -523,7 +530,7 @@ These were the open points before the walkthrough. The answers are in the next s
 5. `DataResult` and `DataError` for everything that can fail: yes or no?
 6. The API client: OpenAPI Generator plugin, one hand-written wrapper per area: yes or no?
 7. Where does the OpenAPI document live in the monorepo? One answer for Android and web.
-   (Sumukha, Dimple)
+   (Sumukha, Dimple; answered 2026-12-28: `docs/openapi.yaml`)
 8. Emulator tests run locally, CI runs the four checks: yes or no?
 9. The selected tab and each tab's scroll position survive tab switches and rotation: yes or
    no? (question 1)
@@ -547,7 +554,9 @@ as I noted them, by the numbers of the list above. Sandesh gave them.
 4. Yes: the lock is an overlay above the app, not a destination (D1).
 5. Yes: `DataResult` and `DataError` for everything that can fail.
 6. Yes: the OpenAPI Generator plugin, with one hand-written wrapper per area (C4).
-7. Open. Where the OpenAPI document lives is settled with Sumukha and Dimple before C4.
+7. Answered 2026-12-28 (Sumukha and Dimple): `docs/openapi.yaml`. Android, web and CI read it
+   from there; the command that writes it again is `uv run python -m poethepoet openapi` (pull
+   request 44).
 8. Yes: emulator tests run locally, and CI runs the four checks.
 9. Yes: the selected tab and each tab's scroll position survive tab switches and rotation.
    The navigation shell (C2) is built this way.

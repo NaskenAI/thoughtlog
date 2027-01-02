@@ -63,7 +63,7 @@ class ParticipantNoticeViewModelTest {
     @Test
     fun `not now signs out and then says so`() = runTest {
         repository.requestCode("reader@example.com")
-        repository.confirmCode("123456")
+        repository.confirmCode("reader@example.com", "123456")
         assertTrue(repository.isSignedIn)
 
         viewModel.notNow()
