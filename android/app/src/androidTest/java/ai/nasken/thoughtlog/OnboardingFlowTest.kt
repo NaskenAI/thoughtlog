@@ -164,6 +164,8 @@ class OnboardingFlowTest {
         step(5).assertIsDisplayed()
 
         composeRule.onNodeWithText("Not now").press()
+        // Since task D2 the journal is cleared first, in the database.
+        composeRule.waitUntilShown(text(R.string.onboarding_get_started))
         step(1).assertIsDisplayed()
 
         // Sign in starts empty again: with no email address, "Send code" is off.

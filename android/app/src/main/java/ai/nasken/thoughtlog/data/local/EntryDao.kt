@@ -37,4 +37,17 @@ interface EntryDao {
 
     @Query("DELETE FROM entries WHERE id = :id")
     suspend fun deleteById(id: String)
+
+    /**
+     * Empties the journal: all entries and the unsaved draft, both or neither. When the second
+     * step fails, the transaction brings the entries back (ThoughtLogDatabaseTest shows it).
+     */
+    @Transaction
+    suspend fun clearJournal() {
+        deleteAll()
+        clearDraft()
+    }
+
+    @Query("DELETE FROM entries")
+    suspend fun deleteAll()
 }

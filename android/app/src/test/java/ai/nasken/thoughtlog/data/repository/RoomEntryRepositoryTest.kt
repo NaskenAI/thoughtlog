@@ -8,10 +8,13 @@ import ai.nasken.thoughtlog.data.model.DataError
 import ai.nasken.thoughtlog.data.model.DataResult
 import ai.nasken.thoughtlog.data.model.EntryDraft
 import ai.nasken.thoughtlog.data.model.JournalEntry
+import android.database.sqlite.SQLiteException
 import android.database.sqlite.SQLiteFullException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -169,7 +172,25 @@ class RoomEntryRepositoryTest {
                 updatedAtEpochMillis = 1_000L,
             ),
         )
-        assertEquals(expected, repository.observeEntries().first())
+        assertEquals(DataResult.Success(expected), repository.observeEntries().first())
+    }
+
+    @Test
+    fun `entries that cannot be read are a storage failure, not an exception`() = runTest {
+        dao.readError = SQLiteException()
+
+        val answers = repository.observeEntries().toList()
+
+        assertEquals(listOf(DataResult.Failure(DataError.Storage)), answers)
+    }
+
+    @Test
+    fun `an error that is not from the database is not hidden`() = runTest {
+        dao.readError = IllegalStateException()
+
+        val failure = runCatching { repository.observeEntries().toList() }.exceptionOrNull()
+
+        assertTrue(failure is IllegalStateException)
     }
 
     @Test
@@ -242,6 +263,19 @@ class RoomEntryRepositoryTest {
     }
 
     @Test
+    fun `clear removes all entries and the draft`() = runTest {
+        add("First test entry")
+        add("Second test entry")
+        repository.saveDraft(EntryDraft(text = "Half a thought"))
+
+        val result = repository.clear()
+
+        assertEquals(DataResult.Success(Unit), result)
+        assertTrue(dao.rows.value.isEmpty())
+        assertNull(drafts.row)
+    }
+
+    @Test
     fun `a database error becomes a storage failure, not an exception`() = runTest {
         add("Stored before the phone was full")
         repository.saveDraft(EntryDraft(text = "Typed before the phone was full"))
@@ -253,6 +287,7 @@ class RoomEntryRepositoryTest {
         val draftSaved = repository.saveDraft(EntryDraft(text = "Not stored"))
         val draftRead = repository.getDraft()
         val draftCleared = repository.clearDraft()
+        val cleared = repository.clear()
 
         val failure = DataResult.Failure(DataError.Storage)
         assertEquals(failure, added)
@@ -260,6 +295,7 @@ class RoomEntryRepositoryTest {
         assertEquals(failure, draftSaved)
         assertEquals(failure, draftRead)
         assertEquals(failure, draftCleared)
+        assertEquals(failure, cleared)
         assertEquals(listOf("Stored before the phone was full"), dao.rows.value.map { it.text })
         // A save that failed keeps the draft: nothing typed is lost.
         assertEquals("Typed before the phone was full", drafts.row?.text)
@@ -302,9 +338,9 @@ private class FakeDraftDao : DraftDao {
 }
 
 /**
- * Keeps the rows in memory, in the order they were added. `insertAndClearDraft` is the DAO's
- * own code; here it runs without a transaction (the transaction is tested on a device, in
- * ThoughtLogDatabaseTest).
+ * Keeps the rows in memory, in the order they were added. `insertAndClearDraft` and
+ * `clearJournal` are the DAO's own code; here they run without a transaction (the transactions
+ * are tested on a device, in ThoughtLogDatabaseTest).
  */
 private class FakeEntryDao(private val drafts: FakeDraftDao) : EntryDao {
     val rows = MutableStateFlow<List<EntryEntity>>(emptyList())
@@ -312,7 +348,11 @@ private class FakeEntryDao(private val drafts: FakeDraftDao) : EntryDao {
     /** While true every write fails the way SQLite fails on a full phone. */
     var storageIsFull = false
 
-    override fun observeAll(): Flow<List<EntryEntity>> = rows
+    /** While set, the query for the entries throws it. */
+    var readError: Exception? = null
+
+    override fun observeAll(): Flow<List<EntryEntity>> =
+        readError?.let { error -> flow { throw error } } ?: rows
 
     override suspend fun insert(entry: EntryEntity) {
         if (storageIsFull) throw SQLiteFullException()
@@ -321,6 +361,11 @@ private class FakeEntryDao(private val drafts: FakeDraftDao) : EntryDao {
 
     override suspend fun clearDraft() {
         drafts.clear()
+    }
+
+    override suspend fun deleteAll() {
+        if (storageIsFull) throw SQLiteFullException()
+        rows.value = emptyList()
     }
 
     override suspend fun deleteById(id: String) {

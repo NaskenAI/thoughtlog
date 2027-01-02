@@ -22,7 +22,9 @@ object DatabaseModule {
     /**
      * Room puts the file into the app's private `databases` folder. There is no destructive
      * fallback on purpose: a changed table without a migration must fail, never empty the
-     * journal.
+     * journal. A damaged file is another matter: Android's default
+     * (`SupportSQLiteOpenHelper.Callback.onCorruption`) deletes it, and until task D5 uploads
+     * entries the phone has the only copy (docs/android-next.md).
      */
     @Provides
     @Singleton

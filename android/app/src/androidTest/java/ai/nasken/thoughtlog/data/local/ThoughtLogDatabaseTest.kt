@@ -1,6 +1,7 @@
 package ai.nasken.thoughtlog.data.local
 
 import android.content.Context
+import android.database.SQLException
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -131,6 +132,36 @@ class ThoughtLogDatabaseTest {
         assertTrue("an entry with a used id was stored", failure.isFailure)
         assertEquals(FIRST_DRAFT, database.draftDao().get())
         assertEquals(listOf(first), database.entryDao().observeAll().first())
+    }
+
+    @Test
+    fun clearJournalRemovesAllEntriesAndTheDraft() = runBlocking {
+        val entries = database.entryDao()
+        entries.insert(entry(id = "first", writtenAt = 1_000L, createdAt = 1_000L))
+        entries.insert(entry(id = "second", writtenAt = 2_000L, createdAt = 2_000L))
+        database.draftDao().save(FIRST_DRAFT)
+
+        entries.clearJournal()
+
+        assertEquals(emptyList<EntryEntity>(), entries.observeAll().first())
+        assertNull(database.draftDao().get())
+    }
+
+    /** Both or neither: here the database refuses to delete the draft, the second step. */
+    @Test
+    fun whenTheDraftCannotBeDeletedTheEntriesStayToo() = runBlocking {
+        val kept = entry(id = "kept", writtenAt = 1_000L, createdAt = 1_000L)
+        database.entryDao().insert(kept)
+        database.draftDao().save(FIRST_DRAFT)
+        database.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER refuse BEFORE DELETE ON draft BEGIN SELECT RAISE(ABORT, 'test'); END",
+        )
+
+        val failure = runCatching { database.entryDao().clearJournal() }.exceptionOrNull()
+
+        assertTrue("the delete did not fail", failure is SQLException)
+        assertEquals(listOf(kept), database.entryDao().observeAll().first())
+        assertEquals(FIRST_DRAFT, database.draftDao().get())
     }
 
     @Test

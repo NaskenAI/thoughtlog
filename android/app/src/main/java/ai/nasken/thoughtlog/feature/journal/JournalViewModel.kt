@@ -1,5 +1,6 @@
 package ai.nasken.thoughtlog.feature.journal
 
+import ai.nasken.thoughtlog.data.model.DataResult
 import ai.nasken.thoughtlog.data.repository.EntryRepository
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -24,6 +25,8 @@ data class JournalUiState(
      * task D2, and it answers a moment after the screen is drawn.
      */
     val isLoading: Boolean = false,
+    /** True when the phone could not read the entries: whether there are any is not known. */
+    val isUnreadable: Boolean = false,
     /** True while the entry chooser is open. */
     val chooserOpen: Boolean = false,
     /**
@@ -34,10 +37,11 @@ data class JournalUiState(
 ) {
     /**
      * The empty-journal sentence waits for the database: without that it would show for a
-     * moment at every start, also when the journal has entries.
+     * moment at every start, also when the journal has entries. A journal that cannot be read
+     * is not called empty either.
      */
     val showsEmptyState: Boolean
-        get() = !isLoading && days.isEmpty()
+        get() = !isLoading && !isUnreadable && days.isEmpty()
 }
 
 /** What the Journal's snackbar can say. The words live in strings.xml. */
@@ -62,7 +66,11 @@ class JournalViewModel @Inject constructor(
             message,
         ) { entries, day, chooserOpen, currentMessage ->
             JournalUiState(
-                days = journalDays(entries, day.zone, day.today),
+                days = when (entries) {
+                    is DataResult.Success -> journalDays(entries.value, day.zone, day.today)
+                    is DataResult.Failure -> emptyList()
+                },
+                isUnreadable = entries is DataResult.Failure,
                 chooserOpen = chooserOpen,
                 message = currentMessage,
             )

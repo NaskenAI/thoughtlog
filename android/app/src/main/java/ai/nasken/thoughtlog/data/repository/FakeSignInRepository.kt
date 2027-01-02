@@ -6,16 +6,27 @@ import javax.inject.Inject
  * A fake for task set 1: no email is sent and no server is asked. Every well-formed email
  * address "gets" a code, and every 6-digit code except 000000 is accepted, so both the good
  * path and the error can be tried by hand. The real sign-in comes with task D5.
+ *
+ * It remembers the address the last code was "sent" to and refuses a code for another one.
+ * After Android started the app anew it has sent none, while the Sign in step may come back
+ * from the saved state with a code already asked for: then it accepts a code for any address.
  */
 class FakeSignInRepository @Inject constructor() : SignInRepository {
     override var isSignedIn: Boolean = false
         private set
 
-    override suspend fun requestCode(email: String): Boolean = isWellFormedEmail(email)
+    private var codeSentTo: String? = null
 
-    override suspend fun confirmCode(code: String): Boolean {
-        val accepted = code.length == CODE_LENGTH && code.all { it in '0'..'9' } &&
-            code != REJECTED_CODE
+    override suspend fun requestCode(email: String): Boolean {
+        val wellFormed = isWellFormedEmail(email)
+        if (wellFormed) codeSentTo = email
+        return wellFormed
+    }
+
+    override suspend fun confirmCode(email: String, code: String): Boolean {
+        val rightAddress = codeSentTo == null || codeSentTo == email
+        val accepted = rightAddress && code.length == CODE_LENGTH &&
+            code.all { it in '0'..'9' } && code != REJECTED_CODE
         if (accepted) isSignedIn = true
         return accepted
     }

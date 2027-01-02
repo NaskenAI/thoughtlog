@@ -121,7 +121,8 @@ ai.nasken.thoughtlog
                          10,000 limit counts); DataResult and DataError (what a call that
                          can fail gives back)
   data/repository        EntryRepository (interface), RoomEntryRepository; SignInRepository
-                         and InviteRepository (interfaces) with their fakes for task set 1
+                         and InviteRepository (interfaces) with their fakes for task set 1;
+                         SignOut (the one way to sign out)
   data/local             the Room database (see "Local storage"): ThoughtLogDatabase,
                          EntryEntity and EntryDao, DraftEntity and DraftDao
   data/remote            ThoughtLogApi placeholder (generated from OpenAPI in C4)
@@ -177,13 +178,21 @@ repository package so storage and API code can both use it.
 - The invite field keeps 8 letters and digits in upper case and shows them as XXXX-XXXX; a
   pasted code may have the hyphen or spaces. "Resend code" comes 30 seconds after a code was
   asked for; before that a line counts the seconds down.
+- A code belongs to the address it was sent to. When the patient changes the email address, Sign
+  in goes back to "Send code" at once: the typed code, its error and the wait are gone, the age
+  box stays. `confirmCode` takes the address and the code together, and the fake refuses a code
+  for another address than the one it last "sent" one to. After Android started the app anew the
+  fake has sent none and accepts any address. An answer that comes late for an address (or a code)
+  that is no longer on the screen changes nothing. "Resend code" clears the old code and its
+  error.
 - How ThoughtLog works: three cards that can be swiped; "Next" goes on without swiping. The
   texts are the design doc's, word for word. Card 3 ends with the product's own safety
   sentence; like the Help text it is only in `strings.xml`, and no test, comment or log
   repeats it.
 - Participant notice: the text is a clearly marked placeholder ("[Placeholder] ..."), and so
   is the Privacy notice dialog. "Accept" turns on when the end of the notice is on screen.
-  "Not now" signs out (the fake) and goes back to Welcome.
+  "Not now" clears the journal, signs out (the fake) and goes back to Welcome. When the phone
+  cannot clear the journal, the patient stays signed in and on this step.
 - Set app lock: a PIN of 4 to 6 digits, typed twice, and the fingerprint or face switch (only
   its state; task D1 adds the prompt and the lock itself). The PIN is never stored and never
   put in `SavedStateHandle`.
@@ -191,7 +200,7 @@ repository package so storage and API code can both use it.
   begins with a notice that suggests setting one, because Android protects what the app
   stores with that lock. The step asks `DeviceLock` (Android's
   `KeyguardManager.isDeviceSecure`) when it opens and each time the patient comes back to
-  it. The sentence is a proposal (row 30).
+  it. Sandesh confirmed the sentence and its place (row 30).
 - State: each step with fields has a ViewModel that writes them to `SavedStateHandle`, so they
   come back after a rotation and after Android ended the app in the background. The PIN is
   the exception: its two fields come back empty, on purpose. The card on show is kept by the
@@ -203,8 +212,8 @@ repository package so storage and API code can both use it.
   (`theButtonsStayAboveTheKeyboard`) fails without that line. The test is skipped where a
   hardware keyboard keeps the on-screen keyboard away. The Android 16 emulator reports one:
   there the test runs after `adb shell settings put secure show_ime_with_hard_keyboard 1`.
-- Left out: the language choice on Welcome (row 27). The wording the design doc does not give
-  is proposed in row 26.
+- Left out: the language choice on Welcome, until the Kannada strings exist (row 27). The
+  wording the design doc does not give is in row 26; Sandesh confirmed it.
 - After onboarding comes the Journal (see "Journal home and Write screen").
 
 ## Local storage (task D2)
@@ -227,7 +236,15 @@ repository package so storage and API code can both use it.
   A later change to a table: raise `version`, add a `Migration` to the builder in
   `DatabaseModule`, commit the new JSON file, and test the migration against both files (that
   needs `room-testing`, which is not added yet). There is no destructive fallback: a version
-  without a migration fails, it never empties the journal.
+  without a migration fails, it never empties the journal. A damaged file does: Android's
+  default (`SupportSQLiteOpenHelper.Callback.onCorruption`) deletes it, and until task D5
+  uploads entries the phone has the only copy. Keeping the damaged file is on the list in
+  `../docs/android-next.md`.
+- Sign-out clears the journal (spec FR-P-06). `SignOut` is the one way to sign out: it deletes
+  all entries and the unsaved draft in one transaction and only then signs out. If the phone
+  cannot delete them, nobody is signed out. The PIN (task D1) and the tokens (task D5) are
+  cleared there too when they exist. `SignOutFlowTest` saves an entry, starts the app's screen
+  again, takes "Not now", signs in again and finds an empty Journal.
 - Nothing is backed up or moved to another phone (decision D25). `android:allowBackup` is
   false, and both rule files exclude every domain: `backup_rules.xml` for Auto Backup on
   Android 8 to 11, `data_extraction_rules.xml` for cloud backup and device transfer on
@@ -461,13 +478,13 @@ navController.navigate(EntryDetail(entryId = id))
 ### 4. How errors reach the screen
 
 - Today (since D2): one failure path. `RoomEntryRepository` catches a database error on every
-  call that stores, reads the draft or deletes (`android.database.SQLException`, for example
-  when the phone is full) and returns `DataResult.Failure(DataError.Storage)`. The exception
+  call that stores, reads, deletes or clears (`android.database.SQLException`, for example
+  when the phone is full) and gives `DataResult.Failure(DataError.Storage)`. The exception
   is not kept and not logged. Since D3: when a save fails, the Write screen stays as it is
   with the typed text; a draft that cannot be stored is tried again with the next autosave; a
-  draft that cannot be read opens the screen empty. No message is shown yet, and a database
-  error while the list is read is not caught and would end the app: both are row 31 of
-  `../docs/questions-android.md`. `require` in the repository guards programmer errors
+  draft that cannot be read opens the screen empty. No message is shown for these yet. When
+  the list cannot be read, the Journal does not say that it is empty. The sentences are in
+  row 31 of `../docs/questions-android.md`. `require` in the repository guards programmer errors
   only.
 - Proposed chain (D5): the data layer catches -> a typed error -> the ViewModel -> the UI
   state -> the screen shows the design doc's wording.
@@ -506,9 +523,9 @@ navController.navigate(EntryDetail(entryId = id))
   request) adds the bearer token from a `TokenProvider` interface; the debug sign-in fills it,
   and tokens stay in memory. Plain HTTP to localhost only through a debug-only network
   security config; HTTPS only in release (FR-P-83).
-- Open: where the OpenAPI document lives in the monorepo. The web app's types are generated
-  from the same document, with a CI check that fails when they are stale
-  (`../web/README.md`), so it is one decision for Android and web (point 7).
+- The OpenAPI document is `docs/openapi.yaml` (answered 2026-12-28, point 7). The web app's types
+  are generated from the same document, with a CI check that fails when they are stale
+  (`../web/README.md`), so it is one place for Android and web.
 
 ### 6. Tests for each layer
 
@@ -532,8 +549,8 @@ fake is a small hand-written stand-in for a real class.
   `JournalFlowTest`, `NavigationShellTest` (nine tests: tabs, Help, Back, rotation),
   `ThemeFontTest` (3), `StartWindowThemeTest` (2), `ComponentsTest` (6) and
   `ComponentGalleryTest` (1) on the emulator. The other rows are proposed.
-- Since C3, on the JVM: `SignInViewModelTest` (9), `InviteCodeViewModelTest` (8),
-  `ParticipantNoticeViewModelTest` (5) and `SetAppLockViewModelTest` (5). They use the
+- Since C3, on the JVM: `SignInViewModelTest` (15), `InviteCodeViewModelTest` (8),
+  `ParticipantNoticeViewModelTest` (6) and `SetAppLockViewModelTest` (5). They use the
   onboarding fakes, a test dispatcher for the 30 seconds of the resend wait, and a second
   ViewModel on the same `SavedStateHandle` for process death. On the emulator:
   `OnboardingFlowTest` (10: the six steps to the Journal, the cards, New entry (until D3),
@@ -554,19 +571,22 @@ fake is a small hand-written stand-in for a real class.
   keyboard test, once the keyboard has stopped. Since D3 the two chips of the Write screen,
   which stand above the keyboard, get `press()`; Close, Save, Help and the line with the day
   are at the top and get a real touch.
-- Since D2, on the JVM: `RoomEntryRepositoryTest` (8, over a fake DAO: the UUID, the times of
-  a fixed clock, the trimmed text, the 10,000 limit, the mapping, delete, and a database
-  error that comes back as `DataError.Storage`). `JournalViewModelTest` has five more tests
-  (the empty sentence waits for the database, a failed save keeps the text, a failed delete
-  keeps the entry, a second Save during a save adds no second entry) and
+- Since D2, on the JVM: `RoomEntryRepositoryTest` (11, over a fake DAO: the UUID, the times of
+  a fixed clock, the trimmed text, the 10,000 limit, the mapping, delete, clear, and a database
+  error on a write or a read that comes back as `DataError.Storage`) and `SignOutTest` (2: the
+  journal goes first, and a failure signs nobody out). `JournalViewModelTest` has six more
+  tests (the empty sentence waits for the database, a failed save keeps the text, a failed
+  delete keeps the entry, a second Save during a save adds no second entry, a journal that
+  cannot be read is not called empty) and
   `SetAppLockViewModelTest` three more (8: the screen-lock notice). On the emulator:
-  `ThoughtLogDatabaseTest` (5: the order, every field, delete, the one draft, and entries and
-  draft after the database was closed and its file opened again), `LocalStorageTest` (2) and
+  `ThoughtLogDatabaseTest` (7: the order, every field, delete, the one draft, the clearing of
+  both tables, both or neither, and entries and draft after the database was closed and its
+  file opened again), `SignOutFlowTest` (1), `LocalStorageTest` (2) and
   `BackupRulesTest` (4), both described under "Local storage"; one more test in
   `OnboardingFlowTest` (11: the screen-lock notice) and in `JournalFlowTest` (2: an entry
   that was in the database before the Journal opened), and one more case in
   `OnboardingScreensTest` (the Set app lock step with the notice).
-- Since D3 the app has 100 unit tests, and 81 instrumented tests on API 36 and 80 on API 26,
+- Since D3 the app has 113 unit tests, and 84 instrumented tests on API 36 and 83 on API 26,
   where one font test does not apply. `ThemeFontTest` has one more test (4: the font family
   is built once for the app).
   New with D3, on the JVM: `EntryTextTest` (7: how the limit counts a letter with a separate
@@ -574,10 +594,11 @@ fake is a small hand-written stand-in for a real class.
   the grouping by day on the phone's clock), `WriteViewModelTest` (30: the limit, Save, the
   mood, the day and time, the discard prompt, the draft every few seconds and when the screen
   is left, the draft after a new start, the saved state), `PhoneClockTest` (2) and
-  `RoomEntryRepositoryTest` (now 14: NFC, the draft, a mood outside 1 to 5).
-  `JournalViewModelTest` is rewritten for the new Journal (8: the days, midnight, a new time
-  zone, the chooser, the "Saved" message); its old tests of the entry field, the cut at the
-  limit and delete went with the walking skeleton. On the emulator: `WriteFlowTest` (15: the
+  `RoomEntryRepositoryTest` (now 17: NFC, the draft, a mood outside 1 to 5).
+  `JournalViewModelTest` is rewritten for the new Journal (9: the days, midnight, a new time
+  zone, the chooser, the "Saved" message, a journal that cannot be
+  read); its old tests of the entry field, the cut at the limit and delete went with the
+  walking skeleton. On the emulator: `WriteFlowTest` (15: the
   keyboard every time Write opens (see the next point), Save and "Saved", Close with and
   without text, the phone's Back, Discard, 10,001 and 10,000 characters, mood and private on
   the saved card, the two pickers, Help and back, a rotation, and an entry and the unsaved
@@ -589,7 +610,7 @@ fake is a small hand-written stand-in for a real class.
   keyboard leaves of that frame, and the time picker, which is as wide with the sentence
   about a time in the future as without it, as a clock face and as two fields to type
   into). `JournalLargeFontTest`
-  (3) is rewritten for the new Journal; `ThoughtLogDatabaseTest` has two more tests (7: the
+  (3) is rewritten for the new Journal; `ThoughtLogDatabaseTest` has two more tests (9: the
   entry and the draft in one transaction, and the draft stays when the entry cannot be
   stored), `LocalStorageTest` one more (3: the draft text) and `ComponentsTest` one more (7:
   a card without a tap action). `OnboardingFlowTest` has one test less (10): "New entry moves
@@ -642,7 +663,7 @@ These were the open points before the walkthrough. The answers are in the next s
 5. `DataResult` and `DataError` for everything that can fail: yes or no?
 6. The API client: OpenAPI Generator plugin, one hand-written wrapper per area: yes or no?
 7. Where does the OpenAPI document live in the monorepo? One answer for Android and web.
-   (Sumukha, Dimple)
+   (Sumukha, Dimple; answered 2026-12-28: `docs/openapi.yaml`)
 8. Emulator tests run locally, CI runs the four checks: yes or no?
 9. The selected tab and each tab's scroll position survive tab switches and rotation: yes or
    no? (question 1)
@@ -666,7 +687,9 @@ as I noted them, by the numbers of the list above. Sandesh gave them.
 4. Yes: the lock is an overlay above the app, not a destination (D1).
 5. Yes: `DataResult` and `DataError` for everything that can fail.
 6. Yes: the OpenAPI Generator plugin, with one hand-written wrapper per area (C4).
-7. Open. Where the OpenAPI document lives is settled with Sumukha and Dimple before C4.
+7. Answered 2026-12-28 (Sumukha and Dimple): `docs/openapi.yaml`. Android, web and CI read it
+   from there; the command that writes it again is `uv run python -m poethepoet openapi` (pull
+   request 44).
 8. Yes: emulator tests run locally, and CI runs the four checks.
 9. Yes: the selected tab and each tab's scroll position survive tab switches and rotation.
    The navigation shell (C2) is built this way.

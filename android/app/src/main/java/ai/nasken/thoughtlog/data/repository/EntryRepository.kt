@@ -14,8 +14,11 @@ import kotlinx.coroutines.flow.Flow
  * write its storage.
  */
 interface EntryRepository {
-    /** All entries, newest first. Emits again whenever the list changes. */
-    fun observeEntries(): Flow<List<JournalEntry>>
+    /**
+     * All entries, newest first. Emits again whenever the list changes. When the phone cannot
+     * read them it emits [DataError.Storage] and ends; who asks again reads again.
+     */
+    fun observeEntries(): Flow<DataResult<List<JournalEntry>>>
 
     /**
      * Saves a new entry and removes the unsaved draft, both or neither.
@@ -44,4 +47,10 @@ interface EntryRepository {
 
     /** Removes the unsaved entry. No draft there is not an error. */
     suspend fun clearDraft(): DataResult<Unit>
+
+    /**
+     * Removes all entries and the unsaved draft, both or neither. Only [SignOut] calls it: a
+     * sign-out is more than an empty journal.
+     */
+    suspend fun clear(): DataResult<Unit>
 }

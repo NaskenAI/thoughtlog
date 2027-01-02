@@ -69,6 +69,19 @@ class JournalViewModelTest {
     }
 
     @Test
+    fun `a journal that cannot be read is not called empty`() = runTest {
+        backgroundScope.launch { viewModel.uiState.collect() }
+
+        repository.readFails.value = true
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.isUnreadable)
+        assertFalse(state.isLoading)
+        assertFalse(state.showsEmptyState)
+    }
+
+    @Test
     fun `entries show under Today, Yesterday and a date, newest first`() = runTest {
         backgroundScope.launch { viewModel.uiState.collect() }
 

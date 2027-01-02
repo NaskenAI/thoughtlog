@@ -71,18 +71,42 @@ class SignInViewModel @Inject constructor(
         if (state.value.secondsUntilResend > 0) startCountdown()
     }
 
+    /**
+     * A code belongs to the address it was sent to. So another address takes the step back to
+     * "Send code", without the rest of the wait: a code can go to the right address at once.
+     */
     fun onEmailChanged(email: String) {
-        update { it.copy(email = email, emailError = false) }
+        if (email == state.value.email) return
+        countdown?.cancel()
+        update {
+            it.copy(
+                email = email,
+                emailError = false,
+                codeSent = false,
+                code = "",
+                codeError = false,
+                secondsUntilResend = 0,
+            )
+        }
     }
 
-    /** "Send code" and "Resend code". The wait before the next resend starts again. */
+    /**
+     * "Send code" and "Resend code". A new code replaces the old one, so what was typed and its
+     * error go, and the wait before the next resend starts again.
+     */
     fun sendCode() {
+        val email = state.value.email.trim()
         viewModelScope.launch {
-            if (repository.requestCode(state.value.email.trim())) {
+            val sent = repository.requestCode(email)
+            // The patient changed the address while the request was on its way.
+            if (state.value.email.trim() != email) return@launch
+            if (sent) {
                 update {
                     it.copy(
                         emailError = false,
                         codeSent = true,
+                        code = "",
+                        codeError = false,
                         secondsUntilResend = RESEND_WAIT_SECONDS,
                     )
                 }
@@ -106,8 +130,13 @@ class SignInViewModel @Inject constructor(
     /** Asks whether the code is right. The answer is state: signedIn, or the code error. */
     fun confirmCode() {
         if (!state.value.canContinue) return
+        val email = state.value.email.trim()
+        val code = state.value.code
         viewModelScope.launch {
-            if (repository.confirmCode(state.value.code)) {
+            val accepted = repository.confirmCode(email, code)
+            // The answer is about an address or a code that is no longer on the screen.
+            if (state.value.email.trim() != email || state.value.code != code) return@launch
+            if (accepted) {
                 update { it.copy(signedIn = true) }
             } else {
                 update { it.copy(codeError = true) }

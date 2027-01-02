@@ -11,6 +11,7 @@ import ai.nasken.thoughtlog.data.model.EntryText
 import ai.nasken.thoughtlog.data.model.JournalEntry
 import android.database.SQLException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import java.time.Clock
 import java.util.UUID
@@ -26,8 +27,16 @@ class RoomEntryRepository @Inject constructor(
     private val draftDao: DraftDao,
     private val clock: Clock,
 ) : EntryRepository {
-    override fun observeEntries(): Flow<List<JournalEntry>> =
-        entryDao.observeAll().map { entities -> entities.map { it.toModel() } }
+    override fun observeEntries(): Flow<DataResult<List<JournalEntry>>> =
+        entryDao
+            .observeAll()
+            .map<_, DataResult<List<JournalEntry>>> { entities ->
+                DataResult.Success(entities.map { it.toModel() })
+            }.catch { error ->
+                // Only a database error is an answer. Anything else is a fault of the app.
+                if (error !is SQLException) throw error
+                emit(DataResult.Failure(DataError.Storage))
+            }
 
     override suspend fun addEntry(
         text: String,
@@ -81,6 +90,8 @@ class RoomEntryRepository @Inject constructor(
         }
 
     override suspend fun clearDraft(): DataResult<Unit> = storage { draftDao.clear() }
+
+    override suspend fun clear(): DataResult<Unit> = storage { entryDao.clearJournal() }
 
     /**
      * Runs one database call. A database error becomes [DataError.Storage]. The exception

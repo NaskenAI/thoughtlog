@@ -1,6 +1,7 @@
 package ai.nasken.thoughtlog.feature.onboarding
 
-import ai.nasken.thoughtlog.data.repository.SignInRepository
+import ai.nasken.thoughtlog.data.model.DataResult
+import ai.nasken.thoughtlog.data.repository.SignOut
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -33,7 +34,7 @@ data class ParticipantNoticeUiState(
  */
 @HiltViewModel
 class ParticipantNoticeViewModel @Inject constructor(
-    private val signInRepository: SignInRepository,
+    private val signOut: SignOut,
     private val savedState: SavedStateHandle,
 ) : ViewModel() {
     private val state = MutableStateFlow(
@@ -67,11 +68,14 @@ class ParticipantNoticeViewModel @Inject constructor(
         update { it.copy(accepted = false) }
     }
 
-    /** "Not now": signs the patient out. The Route then goes back to Welcome. */
+    /**
+     * "Not now": clears the journal and signs the patient out. The Route then goes back to
+     * Welcome. When the phone cannot clear the journal, the patient stays signed in and on this
+     * step; no message yet (docs/questions-android.md, row 31).
+     */
     fun notNow() {
         viewModelScope.launch {
-            signInRepository.signOut()
-            update { it.copy(signedOut = true) }
+            if (signOut() is DataResult.Success) update { it.copy(signedOut = true) }
         }
     }
 
