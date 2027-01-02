@@ -1,6 +1,7 @@
 package ai.nasken.thoughtlog.ui.components
 
 import ai.nasken.thoughtlog.R
+import ai.nasken.thoughtlog.ui.theme.ThoughtLogTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,6 +47,8 @@ fun ThoughtLogTopAppBar(
                     Icon(
                         painter = painterResource(R.drawable.ic_help),
                         contentDescription = stringResource(R.string.nav_open_help),
+                        // Design doc section 3: the Help icon has its own calm colour.
+                        tint = ThoughtLogTheme.extraColors.help,
                     )
                 }
             }

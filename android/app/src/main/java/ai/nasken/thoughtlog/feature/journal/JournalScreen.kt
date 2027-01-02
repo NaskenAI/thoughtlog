@@ -5,6 +5,7 @@ import ai.nasken.thoughtlog.data.model.JournalEntry
 import ai.nasken.thoughtlog.ui.components.PrimaryButton
 import ai.nasken.thoughtlog.ui.components.ThoughtLogTopAppBar
 import ai.nasken.thoughtlog.ui.navigation.TestTags
+import ai.nasken.thoughtlog.ui.theme.Spacing
 import ai.nasken.thoughtlog.ui.theme.ThoughtLogTheme
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Column
@@ -30,7 +31,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
@@ -72,7 +72,7 @@ fun JournalScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = Spacing.m),
         ) {
             OutlinedTextField(
                 value = uiState.draft,
@@ -84,13 +84,13 @@ fun JournalScreen(
                 },
                 minLines = 3,
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Spacing.s))
             PrimaryButton(
                 text = stringResource(R.string.journal_save),
                 onClick = onSave,
                 enabled = uiState.canSave,
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(Spacing.m))
             if (uiState.entries.isEmpty()) {
                 Text(
                     text = stringResource(R.string.journal_empty),
@@ -100,7 +100,7 @@ fun JournalScreen(
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
                     items(uiState.entries, key = { it.id }) { entry ->
                         EntryCard(entry = entry, onDelete = { onDelete(entry.id) })
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(Spacing.s))
                     }
                 }
             }
@@ -115,7 +115,7 @@ private fun EntryCard(
     modifier: Modifier = Modifier,
 ) {
     Card(modifier = modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(Spacing.cardGap)) {
             Text(text = entry.text, style = MaterialTheme.typography.bodyLarge)
             // TalkBack must name the entry, not only the action (design doc, Accessibility).
             // DateUtils follows the phone's language and 12/24-hour setting.

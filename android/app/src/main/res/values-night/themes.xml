@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      The window behind the app until Compose draws its first frame, and the splash screen on
+      Android 12 and later. Without this file a phone in dark mode shows a light window for a
+      moment at every start. Compose then draws the colours of design/tokens.json on top.
+    -->
+    <style name="Theme.ThoughtLog" parent="android:Theme.Material.NoActionBar" />
+</resources>
