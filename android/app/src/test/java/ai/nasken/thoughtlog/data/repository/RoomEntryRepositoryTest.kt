@@ -5,10 +5,13 @@ import ai.nasken.thoughtlog.data.local.EntryEntity
 import ai.nasken.thoughtlog.data.model.DataError
 import ai.nasken.thoughtlog.data.model.DataResult
 import ai.nasken.thoughtlog.data.model.JournalEntry
+import android.database.sqlite.SQLiteException
 import android.database.sqlite.SQLiteFullException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -140,7 +143,25 @@ class RoomEntryRepositoryTest {
                 updatedAtEpochMillis = 1_000L,
             ),
         )
-        assertEquals(expected, repository.observeEntries().first())
+        assertEquals(DataResult.Success(expected), repository.observeEntries().first())
+    }
+
+    @Test
+    fun `entries that cannot be read are a storage failure, not an exception`() = runTest {
+        dao.readError = SQLiteException()
+
+        val answers = repository.observeEntries().toList()
+
+        assertEquals(listOf(DataResult.Failure(DataError.Storage)), answers)
+    }
+
+    @Test
+    fun `an error that is not from the database is not hidden`() = runTest {
+        dao.readError = IllegalStateException()
+
+        val failure = runCatching { repository.observeEntries().toList() }.exceptionOrNull()
+
+        assertTrue(failure is IllegalStateException)
     }
 
     @Test
@@ -199,7 +220,11 @@ private class FakeEntryDao : EntryDao {
     /** While true every write fails the way SQLite fails on a full phone. */
     var storageIsFull = false
 
-    override fun observeAll(): Flow<List<EntryEntity>> = rows
+    /** While set, the query for the entries throws it. */
+    var readError: Exception? = null
+
+    override fun observeAll(): Flow<List<EntryEntity>> =
+        readError?.let { error -> flow { throw error } } ?: rows
 
     override suspend fun insert(entry: EntryEntity) {
         if (storageIsFull) throw SQLiteFullException()

@@ -11,8 +11,11 @@ import kotlinx.coroutines.flow.Flow
  * the UI.
  */
 interface EntryRepository {
-    /** All entries, newest first. Emits again whenever the list changes. */
-    fun observeEntries(): Flow<List<JournalEntry>>
+    /**
+     * All entries, newest first. Emits again whenever the list changes. When the phone cannot
+     * read them it emits [DataError.Storage] and ends; who asks again reads again.
+     */
+    fun observeEntries(): Flow<DataResult<List<JournalEntry>>>
 
     /**
      * Saves a new entry about this moment. [text]: non-blank, at most

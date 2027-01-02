@@ -125,6 +125,21 @@ class JournalViewModelTest {
     }
 
     @Test
+    fun `a journal that cannot be read is not called empty and keeps the typed text`() = runTest {
+        backgroundScope.launch { viewModel.uiState.collect() }
+        viewModel.onDraftChanged("First thought")
+
+        repository.readFails.value = true
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.isUnreadable)
+        assertFalse(state.isLoading)
+        assertFalse(state.showsEmptyState)
+        assertEquals("First thought", state.draft)
+    }
+
+    @Test
     fun `a save that fails keeps the typed text and adds no entry`() = runTest {
         backgroundScope.launch { viewModel.uiState.collect() }
         repository.storageFails = true

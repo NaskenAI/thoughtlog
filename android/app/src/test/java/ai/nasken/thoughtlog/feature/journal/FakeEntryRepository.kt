@@ -7,6 +7,7 @@ import ai.nasken.thoughtlog.data.repository.EntryRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 
 /** In-memory fake so the test never touches Hilt or storage. */
@@ -20,7 +21,13 @@ class FakeEntryRepository : EntryRepository {
     /** While true every write fails, as on a phone whose storage is full. */
     var storageFails = false
 
-    override fun observeEntries(): Flow<List<JournalEntry>> = entries
+    /** While true the entries cannot be read, as from a damaged database. */
+    val readFails = MutableStateFlow(false)
+
+    override fun observeEntries(): Flow<DataResult<List<JournalEntry>>> =
+        combine(entries, readFails) { current, fails ->
+            if (fails) DataResult.Failure(DataError.Storage) else DataResult.Success(current)
+        }
 
     override suspend fun addEntry(text: String): DataResult<JournalEntry> {
         waitsFor?.await()

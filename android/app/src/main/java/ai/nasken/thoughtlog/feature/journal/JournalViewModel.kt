@@ -23,6 +23,8 @@ data class JournalUiState(
      * task D2, and it answers a moment after the screen is drawn.
      */
     val isLoading: Boolean = false,
+    /** True when the phone could not read the entries: whether there are any is not known. */
+    val isUnreadable: Boolean = false,
 ) {
     val remainingChars: Int
         get() = JournalEntry.MAX_TEXT_LENGTH - draft.length
@@ -32,10 +34,11 @@ data class JournalUiState(
 
     /**
      * The empty-journal sentence waits for the database: without that it would show for a
-     * moment at every start, also when the journal has entries.
+     * moment at every start, also when the journal has entries. A journal that cannot be read
+     * is not called empty either.
      */
     val showsEmptyState: Boolean
-        get() = !isLoading && entries.isEmpty()
+        get() = !isLoading && !isUnreadable && entries.isEmpty()
 }
 
 /** MVVM + StateFlow (task doc A2). The UI only reads [uiState] and calls the on* functions. */
@@ -45,7 +48,14 @@ class JournalViewModel @Inject constructor(private val repository: EntryReposito
 
     val uiState: StateFlow<JournalUiState> =
         combine(draft, repository.observeEntries()) { currentDraft, entries ->
-            JournalUiState(draft = currentDraft, entries = entries)
+            when (entries) {
+                is DataResult.Success ->
+                    JournalUiState(draft = currentDraft, entries = entries.value)
+
+                // No sentence for it yet (docs/questions-android.md, row 31).
+                is DataResult.Failure ->
+                    JournalUiState(draft = currentDraft, isUnreadable = true)
+            }
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
