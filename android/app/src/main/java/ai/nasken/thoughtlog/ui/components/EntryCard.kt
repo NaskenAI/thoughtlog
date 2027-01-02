@@ -24,26 +24,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 
 /**
  * One entry in the journal list (design doc section 3): an outlined card with the time and the
- * kind of entry, the start of the text, and the mood and labels when there are any. The whole
- * card is one tap target that opens the entry, and TalkBack reads it as one item.
+ * kind of entry, the start of the text, and the mood and labels when there are any. TalkBack
+ * reads the card as one item. With [onClick] the whole card is one tap target that opens the
+ * entry; without it the card has no tap action (the Journal until task D4).
  */
 @Composable
 fun EntryCard(
     type: EntryType,
     time: String,
     preview: String,
-    onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
     mood: String? = null,
     isPrivate: Boolean = false,
     waitingToUpload: Boolean = false,
 ) {
     val typeWord = stringResource(type.label)
+    val openLabel = stringResource(R.string.entry_open)
     OutlinedCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
@@ -54,11 +57,19 @@ fun EntryCard(
         // off-white background is nearly invisible in light.
         border = BorderStroke(ComponentSizes.Border, MaterialTheme.colorScheme.outline),
     ) {
-        // clickable merges the texts below into one TalkBack item and names the action.
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClickLabel = stringResource(R.string.entry_open), onClick = onClick)
+                .then(
+                    if (onClick != null) {
+                        // clickable merges the texts below into one TalkBack item and names
+                        // the action.
+                        Modifier.clickable(onClickLabel = openLabel, onClick = onClick)
+                    } else {
+                        // Still one TalkBack item, but nothing says it can be tapped.
+                        Modifier.semantics(mergeDescendants = true) {}
+                    },
+                )
                 .padding(Spacing.m),
             verticalArrangement = Arrangement.spacedBy(Spacing.s),
         ) {

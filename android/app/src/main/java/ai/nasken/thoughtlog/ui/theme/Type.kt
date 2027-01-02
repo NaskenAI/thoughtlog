@@ -31,8 +31,23 @@ internal const val BUNDLED_KANNADA_FONT = "Noto Sans Kannada"
  *
  * Android 8 and 9 (API 26 to 28) cannot give a typeface its own fallback. There the app uses
  * the bundled Noto Sans, and Kannada is drawn with the phone's own Kannada font.
+ *
+ * It is built once and kept for as long as the app runs. Android keeps every weight that
+ * `Typeface.create` makes from a typeface, and with it the font files in memory, until the app
+ * ends (its cache is never emptied). So a new typeface for every screen that starts (a
+ * rotation is enough) would take about 1 MB each time and never give it back.
  */
 internal fun appFontFamily(context: Context): FontFamily =
+    builtFontFamily ?: newFontFamily(context).also { builtFontFamily = it }
+
+/**
+ * Built at the first use. If two threads ever asked at the same moment, each could build one
+ * and the second would stay: that costs one typeface more, once.
+ */
+@Volatile
+private var builtFontFamily: FontFamily? = null
+
+private fun newFontFamily(context: Context): FontFamily =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         // Not FontFamily(typeface): Compose does not pass the weight a text asks for on to a
         // loaded typeface, so medium text would be drawn with the regular font. One font per

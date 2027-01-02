@@ -4,7 +4,7 @@ import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Upsert
 
-/** The queries on the `draft` table. The Write screen (task D3) is their first caller. */
+/** The queries on the `draft` table. Only the repository calls them. */
 @Dao
 interface DraftDao {
     /** The unsaved entry, or null when there is none. */

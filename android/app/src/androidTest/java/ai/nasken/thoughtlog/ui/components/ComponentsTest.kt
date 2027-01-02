@@ -131,4 +131,28 @@ class ComponentsTest {
         }
         assertEquals("Open entry", card.config[SemanticsActions.OnClick].label)
     }
+
+    /** The Journal until task D4: a card that opens nothing must not look like a button. */
+    @Test
+    fun entryCardWithoutATapActionIsOneItemAndNoButton() {
+        composeRule.setContent {
+            ThoughtLogTheme {
+                EntryCard(
+                    type = EntryType.TYPED,
+                    time = "9:40 pm",
+                    preview = "Slept well.",
+                    mood = "Okay",
+                    isPrivate = true,
+                )
+            }
+        }
+
+        assertEquals(0, composeRule.onAllNodes(hasClickAction()).fetchSemanticsNodes().size)
+        // Still one item for TalkBack, with every text of the card.
+        val card = composeRule.onNodeWithText("Slept well.").fetchSemanticsNode()
+        val texts = card.config[SemanticsProperties.Text].joinToString(" ") { it.text }
+        listOf("9:40 pm", "Typed", "Slept well.", "Okay", "Private").forEach { part ->
+            assertTrue("\"$part\" is not in \"$texts\"", texts.contains(part))
+        }
+    }
 }

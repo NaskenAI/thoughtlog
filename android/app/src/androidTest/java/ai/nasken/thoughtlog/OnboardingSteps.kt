@@ -72,5 +72,5 @@ fun AppRule.passSetAppLock() {
     onNodeWithText(text(R.string.onboarding_continue)).press()
 }
 
-/** Not from the activity of the test: a test may have closed it (SignOutFlowTest). */
+/** Not from the activity of the test: a test may have closed it (for example SignOutFlowTest). */
 private fun text(id: Int): String = appString(id)

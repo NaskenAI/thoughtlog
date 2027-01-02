@@ -4,9 +4,7 @@ import ai.nasken.thoughtlog.data.local.EntryEntity
 import ai.nasken.thoughtlog.di.StoredDataEntryPoint
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.runBlocking
@@ -15,10 +13,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Goes through onboarding on a device and writes, saves and deletes one entry.
- * It types through Compose's test hooks, so the result does not depend on the keyboard app.
- * Since task D2 the entry goes into the database and comes back from it, so the test waits for
- * the database after Save and after Delete.
+ * Goes through onboarding on a device, writes one entry on the Write screen and saves it
+ * (task D3). It types through Compose's test hooks, so the result does not depend on the
+ * keyboard app. The entry goes into the database and comes back from it, so the test waits
+ * for the database after Save. Deleting an entry comes back with task D4.
  */
 @RunWith(AndroidJUnit4::class)
 class JournalFlowTest {
@@ -29,20 +27,16 @@ class JournalFlowTest {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun writeSaveAndDeleteOneEntry() {
+    fun writeAndSaveOneEntry() {
         val entryText = "Test entry"
 
         composeRule.completeOnboarding()
 
-        composeRule.saveFirstEntry(entryText)
-        composeRule.onNodeWithText(entryText).assertIsDisplayed()
+        composeRule.saveEntry(entryText)
 
-        // Delete through the TalkBack label, so the test proves the label names the entry.
-        val deleteLabelStart = text(R.string.journal_delete_entry_from).substringBefore("%1\$s")
-        composeRule.onNodeWithContentDescription(deleteLabelStart, substring = true)
-            .performClick()
-        composeRule.waitUntilShown(text(R.string.journal_empty))
-        composeRule.onNodeWithText(text(R.string.journal_empty)).assertIsDisplayed()
+        composeRule.onNodeWithText(entryText).assertIsDisplayed()
+        // Design doc section 5: the entry stands under its day, which counts its entries.
+        composeRule.onNodeWithText("Today \u00B7 1 entry").assertIsDisplayed()
     }
 
     /**
@@ -76,6 +70,4 @@ class JournalFlowTest {
         composeRule.waitUntilShown(stored.text)
         composeRule.onNodeWithText(stored.text).assertIsDisplayed()
     }
-
-    private fun text(id: Int): String = composeRule.activity.getString(id)
 }

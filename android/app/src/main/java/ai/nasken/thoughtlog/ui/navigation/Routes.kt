@@ -36,7 +36,7 @@ data object SetAppLock
 @Serializable
 data object Lock
 
-/** The Journal tab: a nested graph, so Write and Entry detail can go inside it later. */
+/** The Journal tab: a nested graph, so Entry detail can go inside it later. */
 @Serializable
 data object JournalTab
 
@@ -63,3 +63,7 @@ data object Me
 /** The Help screen. It is outside the tabs, so it covers the bottom bar. */
 @Serializable
 data object Help
+
+/** The Write screen: a full-screen editor. Like Help it is outside the tabs: no bottom bar. */
+@Serializable
+data object Write
