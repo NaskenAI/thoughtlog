@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -155,15 +156,30 @@ class RoomEntryRepositoryTest {
     }
 
     @Test
+    fun `clear removes all entries and the draft`() = runTest {
+        repository.addEntry("First test entry")
+        repository.addEntry("Second test entry")
+        dao.hasDraft = true
+
+        val result = repository.clear()
+
+        assertEquals(DataResult.Success(Unit), result)
+        assertTrue(dao.rows.value.isEmpty())
+        assertFalse(dao.hasDraft)
+    }
+
+    @Test
     fun `a database error becomes a storage failure, not an exception`() = runTest {
         repository.addEntry("Stored before the phone was full")
         dao.storageIsFull = true
 
         val added = repository.addEntry("Not stored")
         val deleted = repository.deleteEntry(dao.rows.value.single().id)
+        val cleared = repository.clear()
 
         assertEquals(DataResult.Failure(DataError.Storage), added)
         assertEquals(DataResult.Failure(DataError.Storage), deleted)
+        assertEquals(DataResult.Failure(DataError.Storage), cleared)
         assertEquals(listOf("Stored before the phone was full"), dao.rows.value.map { it.text })
     }
 
@@ -176,6 +192,9 @@ class RoomEntryRepositoryTest {
 /** Keeps the rows in memory, in the order they were added. */
 private class FakeEntryDao : EntryDao {
     val rows = MutableStateFlow<List<EntryEntity>>(emptyList())
+
+    /** True while the `draft` table has its row. */
+    var hasDraft = false
 
     /** While true every write fails the way SQLite fails on a full phone. */
     var storageIsFull = false
@@ -190,5 +209,15 @@ private class FakeEntryDao : EntryDao {
     override suspend fun deleteById(id: String) {
         if (storageIsFull) throw SQLiteFullException()
         rows.update { current -> current.filterNot { it.id == id } }
+    }
+
+    override suspend fun deleteAll() {
+        if (storageIsFull) throw SQLiteFullException()
+        rows.value = emptyList()
+    }
+
+    override suspend fun clearDraft() {
+        if (storageIsFull) throw SQLiteFullException()
+        hasDraft = false
     }
 }

@@ -47,6 +47,8 @@ class RoomEntryRepository @Inject constructor(
     override suspend fun deleteEntry(id: String): DataResult<Unit> =
         storage { entryDao.deleteById(id) }
 
+    override suspend fun clear(): DataResult<Unit> = storage { entryDao.clearJournal() }
+
     /**
      * Runs one database call. A database error becomes [DataError.Storage]. The exception
      * stops here and is not kept: nothing of it can reach a log or a crash report.

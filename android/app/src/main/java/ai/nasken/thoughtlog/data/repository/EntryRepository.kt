@@ -23,4 +23,10 @@ interface EntryRepository {
 
     /** Deletes the entry with this [id]. An id that is not there is not an error. */
     suspend fun deleteEntry(id: String): DataResult<Unit>
+
+    /**
+     * Removes all entries and the unsaved draft, both or neither. Only [SignOut] calls it: a
+     * sign-out is more than an empty journal.
+     */
+    suspend fun clear(): DataResult<Unit>
 }

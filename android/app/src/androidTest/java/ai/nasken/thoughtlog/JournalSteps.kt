@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.test.platform.app.InstrumentationRegistry
 
 /**
  * How long a device test waits for the database. Since task D2 a save or a delete runs in the
@@ -15,6 +16,15 @@ import androidx.compose.ui.test.performTextInput
  * thread, so a test that looks at the list right after a tap can be too early.
  */
 const val STORAGE_TIMEOUT_MILLIS = 10_000L
+
+/**
+ * A string of the app. It does not ask the test's activity for it, so it also works after a
+ * test closed that activity and started the app's screen again.
+ */
+fun appString(
+    id: Int,
+    vararg args: Any,
+): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *args)
 
 /** Waits until a node with exactly this [text] is in the tree. */
 fun ComposeTestRule.waitUntilShown(text: String) {

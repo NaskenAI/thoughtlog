@@ -1,16 +1,10 @@
 package ai.nasken.thoughtlog.feature.journal
 
-import ai.nasken.thoughtlog.data.model.DataError
-import ai.nasken.thoughtlog.data.model.DataResult
 import ai.nasken.thoughtlog.data.model.JournalEntry
-import ai.nasken.thoughtlog.data.repository.EntryRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -190,41 +184,5 @@ class JournalViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf("Keep me"), viewModel.uiState.value.entries.map { it.text })
-    }
-}
-
-/** In-memory fake so the test never touches Hilt or storage. */
-private class FakeEntryRepository : EntryRepository {
-    private val entries = MutableStateFlow<List<JournalEntry>>(emptyList())
-    private var nextId = 1
-
-    /** While set, a save does not finish before it is completed: a slow storage. */
-    var waitsFor: CompletableDeferred<Unit>? = null
-
-    /** While true every write fails, as on a phone whose storage is full. */
-    var storageFails = false
-
-    override fun observeEntries(): Flow<List<JournalEntry>> = entries
-
-    override suspend fun addEntry(text: String): DataResult<JournalEntry> {
-        waitsFor?.await()
-        if (storageFails) return DataResult.Failure(DataError.Storage)
-        val entry = JournalEntry(
-            id = "entry-${nextId++}",
-            text = text,
-            writtenAtEpochMillis = 0L,
-            isPrivate = false,
-            mood = null,
-            createdAtEpochMillis = 0L,
-            updatedAtEpochMillis = 0L,
-        )
-        entries.update { current -> listOf(entry) + current }
-        return DataResult.Success(entry)
-    }
-
-    override suspend fun deleteEntry(id: String): DataResult<Unit> {
-        if (storageFails) return DataResult.Failure(DataError.Storage)
-        entries.update { current -> current.filterNot { it.id == id } }
-        return DataResult.Success(Unit)
     }
 }
