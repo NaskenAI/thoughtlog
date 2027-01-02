@@ -1,7 +1,11 @@
 package ai.nasken.thoughtlog.di
 
 import ai.nasken.thoughtlog.data.repository.EntryRepository
+import ai.nasken.thoughtlog.data.repository.FakeInviteRepository
+import ai.nasken.thoughtlog.data.repository.FakeSignInRepository
 import ai.nasken.thoughtlog.data.repository.InMemoryEntryRepository
+import ai.nasken.thoughtlog.data.repository.InviteRepository
+import ai.nasken.thoughtlog.data.repository.SignInRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -15,4 +19,13 @@ abstract class AppModule {
     @Binds
     @Singleton
     abstract fun bindEntryRepository(impl: InMemoryEntryRepository): EntryRepository
+
+    // The two onboarding fakes of task set 1 (task C3). The real ones are bound here later.
+    @Binds
+    @Singleton
+    abstract fun bindSignInRepository(impl: FakeSignInRepository): SignInRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindInviteRepository(impl: FakeInviteRepository): InviteRepository
 }

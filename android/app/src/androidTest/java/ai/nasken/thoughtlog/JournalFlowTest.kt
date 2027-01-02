@@ -13,7 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Walks the three screens on a device and writes, saves and deletes one entry.
+ * Goes through onboarding on a device and writes, saves and deletes one entry.
  * It types through Compose's test hooks, so the result does not depend on the keyboard app.
  */
 @RunWith(AndroidJUnit4::class)
@@ -25,8 +25,7 @@ class JournalFlowTest {
     fun writeSaveAndDeleteOneEntry() {
         val entryText = "Test entry"
 
-        composeRule.onNodeWithText(text(R.string.onboarding_continue)).performClick()
-        composeRule.onNodeWithText(text(R.string.lock_unlock)).performClick()
+        composeRule.completeOnboarding()
 
         composeRule.onNode(hasSetTextAction()).performTextInput(entryText)
         composeRule.onNodeWithText(text(R.string.journal_save)).performClick()

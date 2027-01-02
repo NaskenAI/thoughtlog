@@ -201,10 +201,9 @@ class NavigationShellTest {
         composeRule.onNodeWithText(text(R.string.journal_empty)).assertIsDisplayed()
     }
 
-    /** Welcome -> Lock -> the main area with the tabs. */
+    /** The six onboarding steps -> the main area with the tabs. */
     private fun enterMainArea() {
-        composeRule.onNodeWithText(text(R.string.onboarding_continue)).performClick()
-        composeRule.onNodeWithText(text(R.string.lock_unlock)).performClick()
+        composeRule.completeOnboarding()
     }
 
     /** A tab's label is also its screen's title, so the text alone would match two nodes. */
