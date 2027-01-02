@@ -82,6 +82,18 @@ class JournalViewModelTest {
     }
 
     @Test
+    fun `New entry still opens the chooser when the journal cannot be read`() = runTest {
+        backgroundScope.launch { viewModel.uiState.collect() }
+        repository.readFails.value = true
+
+        viewModel.onNewEntry()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.isUnreadable)
+        assertTrue(viewModel.uiState.value.chooserOpen)
+    }
+
+    @Test
     fun `entries show under Today, Yesterday and a date, newest first`() = runTest {
         backgroundScope.launch { viewModel.uiState.collect() }
 

@@ -125,9 +125,15 @@ fun JournalScreen(
             NewEntryButton(onClick = onNewEntry, expanded = !listState.lastScrolledForward)
         },
     ) { innerPadding ->
-        if (uiState.showsEmptyState) {
+        // One sentence in place of the list. A journal that cannot be read is not called empty.
+        val sentence = when {
+            uiState.isUnreadable -> R.string.journal_unreadable
+            uiState.showsEmptyState -> R.string.journal_empty
+            else -> null
+        }
+        if (sentence != null) {
             EmptyState(
-                text = stringResource(R.string.journal_empty),
+                text = stringResource(sentence),
                 modifier = Modifier
                     .padding(innerPadding)
                     .padding(bottom = buttonRoom),

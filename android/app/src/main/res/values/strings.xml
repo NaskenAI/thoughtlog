@@ -85,6 +85,8 @@
     <string name="journal_title">Journal</string>
     <!-- Empty state, wording from design doc section 13 -->
     <string name="journal_empty">Your journal is empty. Write, take a photo of a page, or record a voice note &#8212; whatever is easiest.</string>
+    <!-- In place of the list when the phone cannot read the entries (Sandesh, row 31). -->
+    <string name="journal_unreadable">We couldn\'t open your journal. Close ThoughtLog and open it again.</string>
     <!-- The snackbar after an entry was saved: design doc section 6.1 -->
     <string name="journal_saved">Saved</string>
 

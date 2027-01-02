@@ -51,18 +51,18 @@ class JournalLargeFontTest {
     fun theEmptySentenceIsWholeAndClearOfTheNewEntryButton() {
         showJournal(JournalUiState())
 
-        scrollToTheEnd()
+        assertWholeAndClearOfTheNewEntryButton(appString(R.string.journal_empty))
+    }
 
-        val sentence = composeRule
-            .onNodeWithText(appString(R.string.journal_empty))
-            .assertIsDisplayed()
-            .fetchSemanticsNode()
-        val button = newEntryButton().assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        assertTrue("part of the empty sentence is hidden", sentence.isWhole())
-        assertEquals(emptyList<String>(), composeRule.textsNotWhole(inTheJournal))
-        // The sentence ends above the button, with at least the usual room in between.
-        val gap = with(composeRule.density) { (button.top - sentence.boundsInRoot.bottom).toDp() }
-        assertTrue("the empty sentence ends $gap above the New entry button", gap >= Spacing.m)
+    /** Sandesh's sentence, word for word (docs/questions-android.md, row 31). */
+    @Test
+    fun theSentenceOfAJournalThatCannotBeReadIsWholeAndStandsAlone() {
+        showJournal(JournalUiState(isUnreadable = true))
+
+        assertWholeAndClearOfTheNewEntryButton(
+            "We couldn't open your journal. Close ThoughtLog and open it again.",
+        )
+        composeRule.onNodeWithText(appString(R.string.journal_empty)).assertDoesNotExist()
     }
 
     @Test
@@ -95,6 +95,21 @@ class JournalLargeFontTest {
         val atTheEnd = composeRule.textsNotWhole(inTheJournal)
 
         assertEquals(emptyList<String>(), atTheStart + atTheEnd)
+    }
+
+    private fun assertWholeAndClearOfTheNewEntryButton(text: String) {
+        scrollToTheEnd()
+
+        val sentence = composeRule
+            .onNodeWithText(text)
+            .assertIsDisplayed()
+            .fetchSemanticsNode()
+        val button = newEntryButton().assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue("part of the sentence is hidden", sentence.isWhole())
+        assertEquals(emptyList<String>(), composeRule.textsNotWhole(inTheJournal))
+        // The sentence ends above the button, with at least the usual room in between.
+        val gap = with(composeRule.density) { (button.top - sentence.boundsInRoot.bottom).toDp() }
+        assertTrue("the sentence ends $gap above the New entry button", gap >= Spacing.m)
     }
 
     /** The Journal as its tab shows it: in the frame of a small phone, the tab bar under it. */
