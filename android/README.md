@@ -274,7 +274,9 @@ repository package so storage and API code can both use it.
   as Android writes it for the phone's language. A card shows the time and "Typed", two lines
   of the text, the mood and "Private" when they are set. A card has no tap action until task
   D4 brings the entry detail; for TalkBack it is one item. An empty journal shows the
-  sentence of design doc section 13.
+  sentence of design doc section 13. When the phone cannot read the entries, the Journal shows
+  "We couldn't open your journal. Close ThoughtLog and open it again." in place of the list
+  (row 31). It does not say that the journal is empty then, and New entry stays.
 - New entry is the extended button at the bottom. It shrinks to the round button while the
   list scrolls down and gets its words back on a scroll up. It opens the chooser, which shows
   only Write in task set 1.
@@ -316,14 +318,17 @@ repository package so storage and API code can both use it.
     `WriteScreen.kt`), so the tool row is not above the keyboard there. `WriteLargeFontTest`
     shows it in a frame of 360 x 316 dp, the room worked out for such a phone. It is not
     tried with a real keyboard.
-  - No message when the phone could not store the entry or the draft: the typed text stays
-    on the screen (row 31).
+  - Sandesh asked for three things that come with a small follow-up of this task: a sentence
+    when the phone could not store the entry (row 31; until then the typed text stays on the
+    screen and nothing is said), the line "Never used in summaries or shared" when Keep private
+    is turned on (row 33), and a hint on the Journal for an unsaved entry with the button
+    "Continue writing" (row 36).
   - "Saved" is not shown a second time when the phone is turned while it shows.
   - Between tasks D3 and D4 the app cannot delete or open an entry.
 - Left out, although design doc section 5 shows it (row 32): search, pull to refresh,
   long-press on a card, multi-select; photo, voice and PDF in the chooser. The "Waiting to
   upload" chip and the offline wording of "Saved" come with task D5 (row 38). The wording
-  the design doc does not give is proposed in row 33.
+  the design doc does not give is in row 33; Sandesh confirmed it.
 
 ## How the app is put together (milestone B walkthrough)
 
@@ -483,7 +488,7 @@ navController.navigate(EntryDetail(entryId = id))
   is not kept and not logged. Since D3: when a save fails, the Write screen stays as it is
   with the typed text; a draft that cannot be stored is tried again with the next autosave; a
   draft that cannot be read opens the screen empty. No message is shown for these yet. When
-  the list cannot be read, the Journal does not say that it is empty. The sentences are in
+  the list cannot be read, the Journal says so in place of the list. All the sentences are in
   row 31 of `../docs/questions-android.md`. `require` in the repository guards programmer errors
   only.
 - Proposed chain (D5): the data layer catches -> a typed error -> the ViewModel -> the UI
@@ -586,7 +591,7 @@ fake is a small hand-written stand-in for a real class.
   `OnboardingFlowTest` (11: the screen-lock notice) and in `JournalFlowTest` (2: an entry
   that was in the database before the Journal opened), and one more case in
   `OnboardingScreensTest` (the Set app lock step with the notice).
-- Since D3 the app has 113 unit tests, and 84 instrumented tests on API 36 and 83 on API 26,
+- Since D3 the app has 114 unit tests, and 85 instrumented tests on API 36 and 84 on API 26,
   where one font test does not apply. `ThemeFontTest` has one more test (4: the font family
   is built once for the app).
   New with D3, on the JVM: `EntryTextTest` (7: how the limit counts a letter with a separate
@@ -595,7 +600,7 @@ fake is a small hand-written stand-in for a real class.
   mood, the day and time, the discard prompt, the draft every few seconds and when the screen
   is left, the draft after a new start, the saved state), `PhoneClockTest` (2) and
   `RoomEntryRepositoryTest` (now 17: NFC, the draft, a mood outside 1 to 5).
-  `JournalViewModelTest` is rewritten for the new Journal (9: the days, midnight, a new time
+  `JournalViewModelTest` is rewritten for the new Journal (10: the days, midnight, a new time
   zone, the chooser, the "Saved" message, a journal that cannot be
   read); its old tests of the entry field, the cut at the limit and delete went with the
   walking skeleton. On the emulator: `WriteFlowTest` (15: the
@@ -610,7 +615,8 @@ fake is a small hand-written stand-in for a real class.
   keyboard leaves of that frame, and the time picker, which is as wide with the sentence
   about a time in the future as without it, as a clock face and as two fields to type
   into). `JournalLargeFontTest`
-  (3) is rewritten for the new Journal; `ThoughtLogDatabaseTest` has two more tests (9: the
+  (4) is rewritten for the new Journal, with a test for the sentence of a journal that cannot be
+  read; `ThoughtLogDatabaseTest` has two more tests (9: the
   entry and the draft in one transaction, and the draft stays when the entry cannot be
   stored), `LocalStorageTest` one more (3: the draft text) and `ComponentsTest` one more (7:
   a card without a tap action). `OnboardingFlowTest` has one test less (10): "New entry moves
@@ -786,8 +792,10 @@ What "from the start" means:
   placeholders, and none of it is stored. The Lock screen has no real logic and nothing opens
   it. Summaries and Me show only their empty-state text.
 - The Write screen says nothing when the phone could not store an entry or the draft: the
-  typed text stays on the screen (row 31 of `../docs/questions-android.md`). An entry cannot
-  be opened, changed or deleted until task D4.
+  typed text stays on the screen. The sentence for an entry comes with the small follow-up of
+  task D3, together with the line under "Keep private" and the hint on the Journal for an
+  unsaved entry (rows 31, 33 and 36 of `../docs/questions-android.md`). An entry cannot be
+  opened, changed or deleted until task D4.
 - Help shows the crisis contacts as fixed text. The call buttons that open the dialler, the
   clinic's own number, content from the server, the "help opened" count and the safety plan
   belong to the safety help screen, which is not in task set 1. They go on the list in
