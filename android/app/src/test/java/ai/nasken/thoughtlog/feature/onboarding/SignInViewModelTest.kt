@@ -1,8 +1,10 @@
 package ai.nasken.thoughtlog.feature.onboarding
 
 import ai.nasken.thoughtlog.data.repository.FakeSignInRepository
+import ai.nasken.thoughtlog.data.repository.SignInRepository
 import ai.nasken.thoughtlog.data.repository.isWellFormedEmail
 import androidx.lifecycle.SavedStateHandle
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -120,6 +122,7 @@ class SignInViewModelTest {
         assertFalse("no code was asked for yet", viewModel.uiState.value.canContinue)
 
         viewModel.sendCode()
+        viewModel.onCodeChanged("123456")
         assertTrue(viewModel.uiState.value.canContinue)
 
         viewModel.onCodeChanged("12345")
@@ -186,6 +189,115 @@ class SignInViewModelTest {
         assertTrue(restored.uiState.value.canResend)
     }
 
+    @Test
+    fun `another email address takes the step back to send code at once`() = runTest {
+        enterEmailCodeAndAge(code = "000000")
+        viewModel.confirmCode()
+        assertTrue("the wrong code shows its error", viewModel.uiState.value.codeError)
+        passSeconds(5)
+
+        viewModel.onEmailChanged("writer@example.com")
+
+        // Only the new address and the age box are left, also in the saved state.
+        val expected = SignInUiState(email = "writer@example.com", isAdult = true)
+        assertEquals(expected, viewModel.uiState.value)
+        assertEquals(expected, SignInViewModel(repository, savedState).uiState.value)
+
+        // The countdown of the first code does not come back.
+        passSeconds(31)
+        assertEquals(expected, viewModel.uiState.value)
+
+        // A change that changes nothing keeps the step as it is.
+        viewModel.sendCode()
+        viewModel.onEmailChanged("writer@example.com")
+        assertTrue(viewModel.uiState.value.codeSent)
+        assertEquals(30, viewModel.uiState.value.secondsUntilResend)
+    }
+
+    @Test
+    fun `send code works at once after the email address changed`() = runTest {
+        viewModel.onEmailChanged("reader@example.com")
+        viewModel.sendCode()
+        passSeconds(5)
+
+        viewModel.onEmailChanged("writer@example.com")
+        assertFalse(viewModel.uiState.value.codeSent)
+        assertTrue(viewModel.uiState.value.canSendCode)
+        viewModel.sendCode()
+
+        assertTrue(viewModel.uiState.value.codeSent)
+        // One countdown runs, not two: a second one would take two seconds off each second.
+        passSeconds(10)
+        assertEquals(20, viewModel.uiState.value.secondsUntilResend)
+    }
+
+    @Test
+    fun `a code sent to the first email address is not accepted for the second`() = runTest {
+        enterEmailCodeAndAge(code = "123456")
+        viewModel.onEmailChanged("writer@example.com")
+        viewModel.onCodeChanged("123456")
+        viewModel.confirmCode()
+
+        assertFalse(viewModel.uiState.value.signedIn)
+        assertFalse(repository.isSignedIn)
+
+        // The repository checks the address and the code together.
+        assertFalse(repository.confirmCode("writer@example.com", "123456"))
+        assertTrue(repository.confirmCode("reader@example.com", "123456"))
+    }
+
+    @Test
+    fun `a late answer to send code for the old email address changes nothing`() = runTest {
+        for (answer in listOf(true, false)) {
+            val held = HeldSignInRepository()
+            val model = SignInViewModel(held, SavedStateHandle())
+            model.onEmailChanged("reader@example.com")
+            model.sendCode()
+            model.onEmailChanged("writer@example.com")
+
+            held.requestAnswer.complete(answer)
+            runCurrent()
+
+            assertEquals(SignInUiState(email = "writer@example.com"), model.uiState.value)
+        }
+    }
+
+    @Test
+    fun `a late answer to continue for the old email address changes nothing`() = runTest {
+        for (answer in listOf(true, false)) {
+            val held = HeldSignInRepository()
+            val model = SignInViewModel(held, SavedStateHandle())
+            model.onEmailChanged("reader@example.com")
+            held.requestAnswer.complete(true)
+            model.sendCode()
+            model.onCodeChanged("123456")
+            model.onAdultChanged(true)
+            model.confirmCode()
+            model.onEmailChanged("writer@example.com")
+
+            held.confirmAnswer.complete(answer)
+            runCurrent()
+
+            val expected = SignInUiState(email = "writer@example.com", isAdult = true)
+            assertEquals(expected, model.uiState.value)
+        }
+    }
+
+    @Test
+    fun `resend clears the old code and its error`() = runTest {
+        enterEmailCodeAndAge(code = "000000")
+        viewModel.confirmCode()
+        assertTrue(viewModel.uiState.value.codeError)
+        passSeconds(30)
+
+        viewModel.sendCode()
+
+        assertEquals("", viewModel.uiState.value.code)
+        assertFalse(viewModel.uiState.value.codeError)
+        assertTrue(viewModel.uiState.value.codeSent)
+        assertTrue("the age box stays as it is", viewModel.uiState.value.isAdult)
+    }
+
     private fun enterEmailCodeAndAge(code: String) {
         viewModel.onEmailChanged("reader@example.com")
         viewModel.sendCode()
@@ -197,6 +309,21 @@ class SignInViewModelTest {
     private fun TestScope.passSeconds(seconds: Int) {
         advanceTimeBy(seconds * MILLIS_PER_SECOND)
         runCurrent()
+    }
+
+    /** Answers only when the test says so, as a slow network would. */
+    private class HeldSignInRepository : SignInRepository {
+        val requestAnswer = CompletableDeferred<Boolean>()
+        val confirmAnswer = CompletableDeferred<Boolean>()
+
+        override val isSignedIn = false
+
+        override suspend fun requestCode(email: String): Boolean = requestAnswer.await()
+
+        override suspend fun confirmCode(email: String, code: String): Boolean =
+            confirmAnswer.await()
+
+        override suspend fun signOut() = Unit
     }
 
     private companion object {
